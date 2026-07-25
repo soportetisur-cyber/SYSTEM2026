@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+
+{% block title %}Historial de Viajes - SYSTEM2026{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+
+    <div class="mb-6 flex items-center justify-between">
+        <h1 class="text-2xl font-bold text-slate-100 tracking-tight">Historial de Viajes</h1>
+        <a href="{% url 'vehiculos:gestion_flota' %}" class="text-sm text-slate-400 hover:text-slate-200">&larr; Flota</a>
+    </div>
+
+    <div class="bg-slate-900/70 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full text-sm text-left">
+                <thead class="bg-slate-950 text-slate-400 text-xs uppercase tracking-wide">
+                    <tr>
+                        <th class="p-3">Tipo</th>
+                        <th class="p-3">Vehículo</th>
+                        <th class="p-3">Conductor</th>
+                        <th class="p-3">Destino</th>
+                        <th class="p-3 text-center">Odóm. Salida</th>
+                        <th class="p-3 text-center">Odóm. Entrada</th>
+                        <th class="p-3 text-center">Km</th>
+                        <th class="p-3">Fecha</th>
+                        {% if es_staff %}<th class="p-3"></th>{% endif %}
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-slate-800">
+                    {% for r in registros %}
+                    <tr class="hover:bg-slate-800/40">
+                        <td class="p-3">
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase
+                                        {% if r.tipo == 'SALIDA' %} bg-blue-500/10 text-blue-400 border border-blue-500/30
+                                        {% else %} bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 {% endif %}">
+                                {{ r.get_tipo_display }}
+                            </span>
+                        </td>
+                        <td class="p-3 text-slate-200 font-semibold">{{ r.vehiculo.placa }}</td>
+                        <td class="p-3 text-slate-400">{{ r.conductor.get_full_name|default:r.conductor.username }}</td>
+                        <td class="p-3 text-slate-400">{{ r.destino|default:"—" }}</td>
+                        <td class="p-3 text-center text-slate-400">{{ r.odometro_salida|default:"—" }}</td>
+                        <td class="p-3 text-center text-slate-400">{{ r.odometro_entrada|default:"—" }}</td>
+                        <td class="p-3 text-center text-slate-300 font-semibold">{{ r.km_recorridos|default:"—" }}</td>
+                        <td class="p-3 text-slate-500">{{ r.fecha_hora|date:"Y-m-d H:i" }}</td>
+                        {% if es_staff %}
+                        <td class="p-3">
+                            <form method="post" action="{% url 'vehiculos:eliminar_registro' r.pk %}"
+                                  onsubmit="return confirm('¿Eliminar este registro?');">
+                                {% csrf_token %}
+                                <button type="submit" class="text-red-400 hover:text-red-300 text-xs">Eliminar</button>
+                            </form>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="9" class="p-6 text-center text-slate-500">Sin registros todavía.</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        {% if registros.has_other_pages %}
+        <div class="flex justify-center gap-2 py-4 border-t border-slate-800">
+            {% if registros.has_previous %}
+                <a href="?pagina={{ registros.previous_page_number }}" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-lg">&laquo; Anterior</a>
+            {% endif %}
+            <span class="px-3 py-1.5 text-slate-500 text-xs">Página {{ registros.number }} de {{ registros.paginator.num_pages }}</span>
+            {% if registros.has_next %}
+                <a href="?pagina={{ registros.next_page_number }}" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs rounded-lg">Siguiente &raquo;</a>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

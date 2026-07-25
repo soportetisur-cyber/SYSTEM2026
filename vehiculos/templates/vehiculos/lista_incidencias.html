@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+
+{% block title %}Incidencias - SYSTEM2026{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+
+    <div class="mb-6 flex items-center justify-between">
+        <h1 class="text-2xl font-bold text-slate-100 tracking-tight">Incidencias</h1>
+        <a href="{% url 'vehiculos:reportar_incidencia' %}"
+           class="px-4 py-2 bg-red-600 hover:bg-red-500 text-white text-sm font-semibold rounded-lg transition">
+            + Reportar incidencia
+        </a>
+    </div>
+
+    <!-- Filtros -->
+    <form method="get" class="flex flex-wrap gap-3 mb-5">
+        <select name="resuelta" onchange="this.form.submit()"
+                class="rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="" {% if filtro_resuelta == "" %}selected{% endif %}>Todas</option>
+            <option value="no" {% if filtro_resuelta == "no" %}selected{% endif %}>Sin resolver</option>
+            <option value="si" {% if filtro_resuelta == "si" %}selected{% endif %}>Resueltas</option>
+        </select>
+        <select name="gravedad" onchange="this.form.submit()"
+                class="rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="">Cualquier gravedad</option>
+            {% for value, texto in gravedades %}
+                <option value="{{ value }}" {% if filtro_gravedad == value %}selected{% endif %}>{{ texto }}</option>
+            {% endfor %}
+        </select>
+    </form>
+
+    <div class="bg-slate-900/70 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+        <table class="w-full text-sm text-left">
+            <thead class="bg-slate-950 text-slate-400 text-xs uppercase tracking-wide">
+                <tr>
+                    <th class="p-3">Vehículo</th>
+                    <th class="p-3">Gravedad</th>
+                    <th class="p-3">Descripción</th>
+                    <th class="p-3">Reportado por</th>
+                    <th class="p-3">Fecha</th>
+                    <th class="p-3">Estado</th>
+                    {% if es_staff %}<th class="p-3"></th>{% endif %}
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800">
+                {% for inc in incidencias %}
+                <tr class="hover:bg-slate-800/40">
+                    <td class="p-3 text-slate-200 font-semibold">{{ inc.vehiculo.placa }}</td>
+                    <td class="p-3">
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase
+                                    {% if inc.gravedad == 'GRAVE' %} bg-red-500/10 text-red-400 border border-red-500/30
+                                    {% elif inc.gravedad == 'MODERADA' %} bg-amber-500/10 text-amber-400 border border-amber-500/30
+                                    {% else %} bg-slate-700/40 text-slate-300 border border-slate-600 {% endif %}">
+                            {{ inc.get_gravedad_display }}
+                        </span>
+                    </td>
+                    <td class="p-3 text-slate-400">{{ inc.descripcion|truncatechars:60 }}</td>
+                    <td class="p-3 text-slate-400">{{ inc.reportado_por.get_full_name|default:inc.reportado_por.username }}</td>
+                    <td class="p-3 text-slate-500">{{ inc.fecha|date:"Y-m-d H:i" }}</td>
+                    <td class="p-3">
+                        {% if inc.resuelta %}
+                            <span class="text-emerald-400 text-xs font-semibold">Resuelta</span>
+                        {% else %}
+                            <span class="text-amber-400 text-xs font-semibold">Pendiente</span>
+                        {% endif %}
+                    </td>
+                    {% if es_staff %}
+                    <td class="p-3">
+                        {% if not inc.resuelta %}
+                        <form method="post" action="{% url 'vehiculos:resolver_incidencia' inc.pk %}">
+                            {% csrf_token %}
+                            <button type="submit" class="text-emerald-400 hover:text-emerald-300 text-xs font-semibold">Marcar resuelta</button>
+                        </form>
+                        {% endif %}
+                    </td>
+                    {% endif %}
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="7" class="p-6 text-center text-slate-500">No hay incidencias con estos filtros.</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

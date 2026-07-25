@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block title %}Registrar Entrada - SYSTEM2026{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto">
+
+    <div class="mb-6 flex items-center justify-between">
+        <h1 class="text-2xl font-bold text-slate-100 tracking-tight">Registrar Entrada</h1>
+        <a href="{% url 'vehiculos:gestion_flota' %}" class="text-sm text-slate-400 hover:text-slate-200">&larr; Flota</a>
+    </div>
+
+    {% if not vehiculos %}
+        <div class="rounded-lg px-4 py-3 text-sm border bg-slate-800/60 border-slate-700 text-slate-300">
+            No tienes ningún vehículo en tránsito para registrar entrada.
+        </div>
+    {% else %}
+    <div class="bg-slate-900/70 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-2xl">
+        <form method="post" enctype="multipart/form-data" class="p-6 sm:p-8 space-y-4">
+            {% csrf_token %}
+
+            <div>
+                <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Vehículo</label>
+                <select name="vehiculo_id" required
+                        class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <option value="" disabled selected>Selecciona el vehículo que regresa</option>
+                    {% for v in vehiculos %}
+                        <option value="{{ v.id }}">{{ v.placa }} — {{ v.marca }} {{ v.modelo }} (salió con {{ v.odometro }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Odómetro de entrada</label>
+                <input type="number" name="odometro" required class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <p class="text-[11px] text-slate-500 mt-1">Los kilómetros recorridos se calculan automáticamente al guardar.</p>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Notas</label>
+                <textarea name="notas" rows="2" class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Fotos de evidencia (opcional, puedes seleccionar varias)</label>
+                <input type="file" name="fotos" multiple accept="image/*" class="block w-full text-xs text-slate-400">
+            </div>
+
+            <button type="submit"
+                    class="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-lg shadow-emerald-900/40 transition">
+                Registrar Entrada
+            </button>
+        </form>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

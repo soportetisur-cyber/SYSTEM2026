@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if edicion %}Detalle de Falla - Folio: {{ reporte.num_falla }}{% else %}Nuevo Registro de Falla{% endif %} - SYSTEM2026{% endblock %}
+{% block content %}
+
+    <div class="max-w-3xl mx-auto">
+
+        <div class="mb-6 flex items-center gap-3">
+            <div class="h-11 w-11 rounded-xl bg-emerald-500/10 border border-emerald-500/30 flex items-center justify-center">
+                <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 text-emerald-400" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m9-.75a9 9 0 11-18 0 9 9 0 0118 0zm-9 3.75h.008v.008H12v-.008z" />
+                </svg>
+            </div>
+            <div>
+                <h1 class="text-2xl font-bold text-slate-100 tracking-tight">
+                    {% if edicion %}Consulta de Reporte: {{ reporte.num_falla }}{% else %}Nuevo Registro de Falla{% endif %}
+                </h1>
+                <p class="text-sm text-slate-400">Módulo de Mantenimientos &middot; Reporte de incidencias</p>
+            </div>
+        </div>
+
+        <div class="bg-slate-900/70 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-2xl shadow-black/40">
+
+            <form method="post" action="{% url 'mantenimientos:nueva_falla' %}" class="p-6 sm:p-8">
+                {% csrf_token %}
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-5">
+
+                    <div>
+                        <label for="proyecto" class="block text-xs font-semibold uppercase tracking-wide text-slate-400 mb-1.5">
+                            Proyecto
+                        </label>
+                        <select id="proyecto" name="proyecto" required {% if edicion %}disabled{% endif %}
+                                class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500/60 focus:border-emerald-500 transition disabled:opacity-80 disabled:cursor-not-allowed">
+                            {% if not edicion %}
+                                <option value="" disabled selected>Selecciona un proyecto</option>
+                            {% endif %}
+                            {% for value, texto in proyectos %}
+                                <option value="{{ value }}" {% if reporte.proyecto == value %}selected{% endif %}>{{ texto }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="fecha" class="block text-xs font-semibold uppercase tracking-wide text-slate-400 mb-1.5">
+                            Fecha
+                        </label>
+                        <input type="date" id="fecha" name="fecha" required {% if edicion %}readonly{% endif %}
+                               value="{% if reporte %}{{ reporte.fecha|date:'Y-m-d' }}{% else %}{{ fecha_actual|date:'Y-m-d' }}{% endif %}"
+                               class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500/60 focus:border-emerald-500 transition [color-scheme:dark] readonly:bg-slate-800/30 readonly:text-slate-400">
+                    </div>
+
+                    <div>
+                        <label for="unidad_medica" class="block text-xs font-semibold uppercase tracking-wide text-slate-400 mb-1.5">
+                            Unidad Médica
+                        </label>
+                        <select id="unidad_medica" name="unidad_medica" required {% if edicion %}disabled{% endif %}
+                                class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500/60 focus:border-emerald-500 transition disabled:bg-slate-800/30 disabled:text-slate-400">
+                            <option value="" disabled {% if not reporte %}selected{% endif %}>Selecciona una unidad médica</option>
+                            {% for unidad in unidades_medicas %}
+                                <option value="{{ unidad.id }}" {% if reporte.unidad_medica_id == unidad.id %}selected{% endif %}>{{ unidad.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="equipo" class="block text-xs font-semibold uppercase tracking-wide text-slate-400 mb-1.5">
+                            Equipo
+                        </label>
+                        <select id="equipo" name="equipo" required onchange="autocompletarSerie(this)" {% if edicion %}disabled{% endif %}
+                                class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500/60 focus:border-emerald-500 transition disabled:opacity-80 disabled:cursor-not-allowed">
+                            {% if not edicion %}
+                                <option value="" disabled selected>Selecciona un equipo</option>
+                            {% endif %}
+                            {% for eq in equipos %}
+                                <option value="{{ eq.id }}" data-serie="{{ eq.serie }}" {% if reporte.equipo.id == eq.id %}selected{% endif %}>
+                                    {{ eq.equipo }}
+                                </option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label for="num_serie" class="block text-xs font-semibold uppercase tracking-wide text-slate-400 mb-1.5">
+                            Número de Serie
+                        </label>
+                        <input type="text" id="num_serie" name="num_serie" readonly
+                               value="{% if reporte %}{{ reporte.num_serie }}{% endif %}"
+                               placeholder="Se completa al elegir el equipo"
+                               class="w-full rounded-lg bg-slate-800/30 border border-slate-800 text-slate-400 text-sm px-3.5 py-2.5 placeholder:text-slate-600 cursor-not-allowed">
+                    </div>
+
+                    <div>
+                        <label for="tipo_falla" class="block text-xs font-semibold uppercase tracking-wide text-slate-400 mb-1.5">
+                            Tipo de Falla
+                        </label>
+                        <select id="tipo_falla" name="tipo_falla" required {% if edicion %}disabled{% endif %}
+                                class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3.5 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500/60 focus:border-emerald-500 transition disabled:opacity-80 disabled:cursor-not-allowed">
+                            {% if not edicion %}
+                                <option value="" disabled selected>Selecciona un tipo</option>
+                            {% endif %}
+                            {% for value, texto in tipos_falla %}
+                                <option value="{{ value }}" {% if reporte.tipo_falla == value %}selected{% endif %}>{{ texto }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label class="block text-xs font-semibold uppercase tracking-wide text-slate-400 mb-1.5">
+                            Urgencia
+                        </label>
+                        <div class="grid grid-cols-3 gap-3">
+                            {% for value, texto in urgencias %}
+                                <label class="relative {% if edicion %}cursor-not-allowed opacity-80{% else %}cursor-pointer{% endif %}">
+                                    <input type="radio" name="urgencia" value="{{ value }}" class="peer sr-only" {% if edicion %}disabled{% endif %}
+                                           {% if edicion %}{% if reporte.urgencia == value %}checked{% endif %}{% else %}{% if forloop.counter0 == 1 %}checked{% endif %}{% endif %}>
+                                    <div class="text-center text-sm font-medium rounded-lg border border-slate-700 bg-slate-800/60 text-slate-300 py-2.5 transition
+                                                peer-checked:border-emerald-500 peer-checked:bg-emerald-500/10 peer-checked:text-emerald-400
+                                                hover:border-slate-600 peer-disabled:hover:border-slate-700">
+                                        {{ texto }}
+                                    </div>
+                                </label>
+                            {% endfor %}
+                        </div>
+                    </div>
+
+                    <div class="sm:col-span-2">
+                        <label for="problema_reportado" class="block text-xs font-semibold uppercase tracking-wide text-slate-400 mb-1.5">
+                            Problema Reportado
+                        </label>
+                        <textarea id="problema_reportado" name="problema_reportado" rows="4" required {% if edicion %}readonly{% endif %}
+                                  placeholder="Describe con detalle la falla observada..."
+                                  class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3.5 py-2.5 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/60 focus:border-emerald-500 transition resize-none readonly:bg-slate-800/30 readonly:text-slate-400">{% if reporte %}{{ reporte.problema_reportado }}{% endif %}</textarea>
+                    </div>
+
+                </div>
+
+                <div class="mt-8 flex flex-col-reverse sm:flex-row sm:justify-end gap-3">
+                    <a href="{% url 'mantenimientos:lista_fallas' %}"
+                       class="text-center px-5 py-2.5 rounded-lg bg-slate-700/60 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition">
+                        {% if edicion %}Regresar{% else %}Cancelar{% endif %}
+                    </a>
+                    {% if not edicion %}
+                        <button type="submit"
+                                class="px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-lg shadow-emerald-900/40 transition">
+                            Registrar
+                        </button>
+                    {% endif %}
+                </div>
+
+            </form>
+        </div>
+
+        <p class="text-center text-xs text-slate-600 mt-5">
+            El folio de la falla y el estatus de auditoría se generan automáticamente al registrar.
+        </p>
+    </div>
+
+{% endblock %}
+
+{% block extra_scripts %}
+<script>
+    function autocompletarSerie(select) {
+        const opcion = select.options[select.selectedIndex];
+        const serie = opcion ? opcion.getAttribute('data-serie') : '';
+        document.getElementById('num_serie').value = serie || '';
+    }
+</script>
+{% endblock %}

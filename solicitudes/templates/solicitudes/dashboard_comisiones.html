@@ -1,0 +1,180 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard de Comisiones - SYSTEM2026{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+
+    <div class="mb-6">
+        <h1 class="text-2xl font-bold text-slate-100 tracking-tight">Dashboard de Comisiones</h1>
+        <p class="text-sm text-slate-400">Registra, envía a autorización y da seguimiento a tus comisiones de campo.</p>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-5 gap-6">
+
+        <!-- ============ FORMULARIO: NUEVA COMISION ============ -->
+        <div class="lg:col-span-2">
+            <div class="bg-slate-900/70 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-2xl sticky top-4">
+                <div class="px-6 py-4 border-b border-slate-800">
+                    <h2 class="text-sm font-bold text-slate-200 flex items-center gap-2">
+                        <i class="fa-solid fa-plus text-emerald-400"></i> Nueva Comisión
+                    </h2>
+                </div>
+
+                <form method="post" class="p-6 space-y-4">
+                    {% csrf_token %}
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wide text-slate-400 mb-1.5">
+                            Ingeniero(s) Asignado(s) <span class="text-emerald-400">*</span>
+                        </label>
+                        <select name="ingenieros_asignados" multiple required size="4"
+                                class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            {% for ing in ingenieros %}
+                                <option value="{{ ing.id }}">{{ ing.get_full_name|default:ing.username }}</option>
+                            {% endfor %}
+                        </select>
+                        <p class="text-[11px] text-slate-500 mt-1">Ctrl/Cmd + clic para seleccionar varios.</p>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wide text-slate-400 mb-1.5">
+                            Vehículo
+                        </label>
+                        <select name="vehiculo"
+                                class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="">Sin asignar por ahora</option>
+                            {% for v in vehiculos %}
+                                <option value="{{ v.id }}">{{ v.placa }} — {{ v.marca }} {{ v.modelo }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wide text-slate-400 mb-1.5">
+                            Unidad Médica / Hospital <span class="text-emerald-400">*</span>
+                        </label>
+                        <select name="unidad_medica" required
+                                class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            <option value="" disabled selected>Selecciona una unidad médica</option>
+                            {% for u in unidades_medicas %}
+                                <option value="{{ u.id }}">{{ u.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-400 mb-1.5">
+                                Fecha Inicio <span class="text-emerald-400">*</span>
+                            </label>
+                            <input type="date" name="fecha_inicio" required
+                                   class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 [color-scheme:dark]">
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-400 mb-1.5">
+                                Fecha Fin <span class="text-emerald-400">*</span>
+                            </label>
+                            <input type="date" name="fecha_fin" required
+                                   class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 [color-scheme:dark]">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-3 items-end">
+                        <div>
+                            <label class="block text-xs font-semibold uppercase tracking-wide text-slate-400 mb-1.5">
+                                Transporte
+                            </label>
+                            <select name="transporte"
+                                    class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                                {% for value, texto in transportes %}
+                                    <option value="{{ value }}">{{ texto }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <label class="flex items-center gap-2 pb-2.5">
+                            <input type="checkbox" name="requiere_hospedaje" id="chk-hospedaje"
+                                   class="rounded border-slate-600 bg-slate-800 text-emerald-500 focus:ring-emerald-500">
+                            <span class="text-sm text-slate-300">Requiere Hospedaje</span>
+                        </label>
+                    </div>
+                    <p id="aviso-hospedaje" class="hidden text-[11px] text-blue-300 bg-blue-500/10 border border-blue-500/20 rounded-lg px-3 py-2">
+                        <i class="fa-solid fa-circle-info"></i> Se notificará automáticamente a Tesorería - Viáticos al enviar.
+                    </p>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wide text-slate-400 mb-1.5">
+                            Motivo del Servicio <span class="text-emerald-400">*</span>
+                        </label>
+                        <textarea name="motivo_servicio" rows="3" required
+                                  placeholder="Ej. Mantenimiento correctivo a mastógrafo y arco en C"
+                                  class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-emerald-500 resize-none"></textarea>
+                    </div>
+
+                    <button type="submit"
+                            class="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-lg shadow-emerald-900/40 transition">
+                        Enviar a Autorización
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- ============ LISTADO DE MIS COMISIONES ============ -->
+        <div class="lg:col-span-3">
+            <div class="bg-slate-900/70 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-2xl overflow-hidden">
+                <div class="px-6 py-4 border-b border-slate-800">
+                    <h2 class="text-sm font-bold text-slate-200">Mis Comisiones</h2>
+                </div>
+
+                <div class="divide-y divide-slate-800">
+                    {% for c in comisiones %}
+                    <div class="p-5">
+                        <div class="flex items-start justify-between mb-2">
+                            <div>
+                                <p class="font-semibold text-slate-100">{{ c.unidad_medica.nombre }}</p>
+                                <p class="text-xs text-slate-500">{{ c.fecha_inicio|date:"d/m/Y" }} al {{ c.fecha_fin|date:"d/m/Y" }}</p>
+                            </div>
+                            <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase
+                                        {% if c.estatus == 'AUTORIZADA' %} bg-emerald-500/10 text-emerald-400 border border-emerald-500/30
+                                        {% elif c.estatus == 'PENDIENTE' %} bg-amber-500/10 text-amber-400 border border-amber-500/30
+                                        {% elif c.estatus == 'RECHAZADA' %} bg-red-500/10 text-red-400 border border-red-500/30
+                                        {% else %} bg-slate-700/40 text-slate-400 border border-slate-600 {% endif %}">
+                                {{ c.get_estatus_display }}
+                            </span>
+                        </div>
+                        <p class="text-sm text-slate-300 mb-2">{{ c.motivo_servicio|truncatechars:100 }}</p>
+                        <div class="flex flex-wrap gap-2 text-[11px] text-slate-500">
+                            <span><i class="fa-solid fa-user-gear"></i>
+                                {% for ing in c.ingenieros_asignados.all %}{{ ing.get_full_name|default:ing.username }}{% if not forloop.last %}, {% endif %}{% endfor %}
+                            </span>
+                            {% if c.vehiculo %}<span><i class="fa-solid fa-truck-pickup"></i> {{ c.vehiculo.placa }}</span>{% endif %}
+                            {% if c.requiere_hospedaje %}<span class="text-blue-400"><i class="fa-solid fa-bed"></i> Hospedaje</span>{% endif %}
+                            <span><i class="fa-solid fa-route"></i> {{ c.get_transporte_display }}</span>
+                        </div>
+                        {% if c.estatus == 'RECHAZADA' and c.comentario_autorizacion %}
+                        <p class="text-xs text-red-400 mt-2">Motivo de rechazo: {{ c.comentario_autorizacion }}</p>
+                        {% endif %}
+                        {% if c.estatus == 'PENDIENTE' %}
+                        <form method="post" action="{% url 'solicitudes:cancelar_comision' c.pk %}" class="mt-3" onsubmit="return confirm('¿Cancelar esta comisión?');">
+                            {% csrf_token %}
+                            <button type="submit" class="text-xs text-red-400 hover:text-red-300">Cancelar</button>
+                        </form>
+                        {% endif %}
+                    </div>
+                    {% empty %}
+                    <p class="p-8 text-center text-slate-500">Aún no has registrado ninguna comisión.</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const chkHospedaje = document.getElementById('chk-hospedaje');
+    const avisoHospedaje = document.getElementById('aviso-hospedaje');
+    chkHospedaje.addEventListener('change', () => {
+        avisoHospedaje.classList.toggle('hidden', !chkHospedaje.checked);
+    });
+</script>
+{% endblock %}

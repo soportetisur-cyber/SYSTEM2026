@@ -1,0 +1,284 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="max-w-5xl mx-auto my-6 p-4 no-print flex justify-between items-center bg-slate-900 border border-slate-800 rounded-xl mb-6">
+    <a href="{% url 'mantenimientos:panel_ingeniero' %}" class="px-4 py-2 bg-slate-950 text-slate-300 border border-slate-800 rounded-lg hover:text-white transition text-sm">
+        ← Volver al Panel
+    </a>
+    
+    <button onclick="window.print();" class="px-5 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-lg shadow-lg transition text-sm flex items-center gap-2">
+        🖨️ Imprimir / Guardar PDF
+    </button>
+</div>
+
+<div id="printable-area" class="max-w-5xl mx-auto space-y-5 p-2 font-sans text-slate-700 bg-[#f8fafc]">
+    
+    <div class="flex justify-between items-start pt-2">
+        <div>
+            <div class="text-[11px] font-bold text-slate-400 tracking-wider uppercase">
+                ORDEN DE SERVICIO · FTCM-02 REV.02
+            </div>
+            <h1 class="text-3xl font-black text-[#0f172a] tracking-tight mt-0.5">{{ os.codigo_os }}</h1>
+        </div>
+        <div class="text-right">
+            <span class="px-3 py-1 bg-[#ecfdf5] text-[#065f46] border border-[#a7f3d0] text-xs font-bold rounded-full uppercase tracking-wide">
+                {{ reporte.estatus }}
+            </span>
+            <p class="text-[11px] text-slate-400 mt-1.5">SYSTEM2026 Biomédico</p>
+        </div>
+    </div>
+    
+    <p class="text-xs text-slate-400 italic">
+        Los datos en gris se llenaron automáticamente (equipo, unidad, falla, descripción, refacciones, fecha y horas) y están bloqueados. Captura sólo observaciones, clasificación, estado, encuesta y las firmas.
+    </p>
+
+    <div class="bg-white border border-[#e2e8f0] rounded-xl p-5 shadow-sm">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-[#1e3a8a] mb-3">Datos del Servicio</h3>
+        <div class="grid grid-cols-4 gap-4">
+            <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Unidad Médica</label>
+                <div class="w-full bg-[#f1f5f9] border border-[#cbd5e1] rounded-lg p-2 text-sm text-[#334155] font-medium min-h-[38px] flex items-center">{{ reporte.unidad_medica }}</div>
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Área Solicitante</label>
+                <div class="w-full bg-[#f1f5f9] border border-[#cbd5e1] rounded-lg p-2 text-sm text-[#334155] font-medium min-h-[38px] flex items-center">{{ reporte.proyecto|default:"-" }}</div>
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Fecha</label>
+                <div class="w-full bg-[#f1f5f9] border border-[#cbd5e1] rounded-lg p-2 text-sm text-[#334155] font-medium min-h-[38px] flex items-center">{{ os.fecha_servicio|date:"Y-m-d" }}</div>
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">No. de Servicio</label>
+                <div class="w-full bg-[#f1f5f9] border border-[#cbd5e1] rounded-lg p-2 text-sm text-[#1e3a8a] font-bold min-h-[38px] flex items-center">{{ os.codigo_os }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white border border-[#e2e8f0] rounded-xl p-5 shadow-sm">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-[#1e3a8a] mb-3">Datos del Equipo Médico</h3>
+        <div class="grid grid-cols-4 gap-4">
+            <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Equipo</label>
+                <div class="w-full bg-[#f1f5f9] border border-[#cbd5e1] rounded-lg p-2 text-sm text-[#334155] font-medium min-h-[38px] flex items-center">{{ reporte.equipo }}</div>
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Marca</label>
+                <div class="w-full bg-[#f1f5f9] border border-[#cbd5e1] rounded-lg p-2 text-sm text-[#334155] font-medium min-h-[38px] flex items-center">PHILIPS</div>
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Modelo</label>
+                <div class="w-full bg-[#f1f5f9] border border-[#cbd5e1] rounded-lg p-2 text-sm text-[#334155] font-medium min-h-[38px] flex items-center">CLEARVUE 850</div>
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">No. de Serie</label>
+                <div class="w-full bg-[#f1f5f9] border border-[#cbd5e1] rounded-lg p-2 text-sm text-[#334155] font-medium min-h-[38px] flex items-center">{{ reporte.num_serie|default:"SZN2161208" }}</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white border border-[#e2e8f0] rounded-xl p-5 shadow-sm">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-[#1e3a8a] mb-2">Falla Reportada</h3>
+        <div class="w-full bg-[#f1f5f9] border border-[#cbd5e1] rounded-lg p-3 text-sm text-[#334155] font-medium min-h-[44px]">
+            {{ reporte.problema_reportado }}
+        </div>
+    </div>
+
+    <div class="bg-white border border-[#e2e8f0] rounded-xl p-5 shadow-sm">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-[#1e3a8a] mb-2">Descripción Técnica del Servicio</h3>
+        <div class="w-full bg-[#f1f5f9] border border-[#cbd5e1] rounded-lg p-3 text-sm text-[#334155] font-mono whitespace-pre-line min-h-[70px]">
+            {{ os.diagnostico_tecnico }}
+        </div>
+        
+        <div class="grid grid-cols-3 gap-4 mt-4">
+            <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Hora de Inicio</label>
+                <div class="w-full bg-[#f1f5f9] border border-[#cbd5e1] rounded-lg p-2 text-sm text-[#334155] min-h-[36px] flex items-center">{{ os.hora_inicio }}</div>
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Hora de Cierre</label>
+                <div class="w-full bg-[#f1f5f9] border border-[#cbd5e1] rounded-lg p-2 text-sm text-[#334155] min-h-[36px] flex items-center">{{ os.hora_cierre }}</div>
+            </div>
+            <div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Horas Totales</label>
+                <div class="w-full bg-[#f1f5f9] border border-[#cbd5e1] rounded-lg p-2 text-sm text-[#334155] min-h-[36px] flex items-center">Activo</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="bg-white border border-[#e2e8f0] rounded-xl p-5 shadow-sm">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-[#1e3a8a] mb-1">Refacciones y Herramientas Utilizadas</h3>
+        <p class="text-[10px] text-slate-400 italic mb-2">Tomadas automáticamente del ticket de compra de esta falla.</p>
+        <table class="w-full text-left text-xs text-[#334155] border border-[#cbd5e1] rounded-lg overflow-hidden">
+            <thead class="bg-[#0f172a] text-white text-[10px] uppercase font-bold">
+                <tr>
+                    <th class="p-2 w-16 text-center">Cant.</th>
+                    <th class="p-2 w-20 text-center">U.M.</th>
+                    <th class="p-2">Descripción</th>
+                    <th class="p-2 w-44">No. de Parte</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-[#cbd5e1]">
+                {% for ref in refacciones %}
+                <tr>
+                    <td class="p-2 text-center font-bold">{{ ref.cantidad }}</td>
+                    <td class="p-2 text-center">{{ ref.unidad_medica }}</td>
+                    <td class="p-2 font-medium">{{ ref.descripcion }}</td>
+                    <td class="p-2 font-mono text-slate-500">{{ ref.num_parte|default:"-" }}</td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="4" class="p-3 text-center text-slate-400 italic bg-[#f8fafc]">
+                        Sin refacciones registradas en el ticket de compra.
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <div class="bg-white border border-[#e2e8f0] rounded-xl p-5 shadow-sm">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-[#1e3a8a] mb-2">Observaciones</h3>
+        <div class="w-full bg-[#f1f5f9] border border-[#cbd5e1] rounded-lg p-3 text-sm text-[#334155] min-h-[44px]">
+            Ninguna observación adicional.
+        </div>
+    </div>
+
+    <div class="bg-white border border-[#e2e8f0] rounded-xl p-5 shadow-sm">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-[#1e3a8a] mb-2">Clasificación del Servicio</h3>
+        <div class="flex gap-2">
+            <span class="px-4 py-1.5 rounded-full text-xs font-medium border {% if os.clasificacion == 'PREVENTIVO' %}bg-[#0284c7] text-white border-[#0284c7]{% else %}bg-white text-slate-400 border-[#cbd5e1]{% endif %}">Mantenimiento preventivo</span>
+            <span class="px-4 py-1.5 rounded-full text-xs font-bold border {% if os.clasificacion == 'CORRECTIVO' or not os.clasificacion %}bg-[#10b981] text-white border-[#10b981]{% else %}bg-white text-slate-400 border-[#cbd5e1]{% endif %}">Mantenimiento correctivo</span>
+            <span class="px-4 py-1.5 rounded-full text-xs font-medium border {% if os.clasificacion == 'INSTALACION' %}bg-[#10b981] text-white border-[#10b981]{% else %}bg-white text-slate-400 border-[#cbd5e1]{% endif %}">Instalación</span>
+            <span class="px-4 py-1.5 rounded-full text-xs font-medium border bg-white text-slate-400 border-[#cbd5e1]">Otro</span>
+        </div>
+    </div>
+
+    <div class="bg-white border border-[#e2e8f0] rounded-xl p-5 shadow-sm">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-[#1e3a8a] mb-2">Estado Situacional</h3>
+        <div class="flex gap-2">
+            <span class="px-4 py-1.5 rounded-full text-xs font-bold border bg-[#10b981] text-white border-[#10b981]">Equipo funcional</span>
+            <span class="px-4 py-1.5 rounded-full text-xs font-medium border bg-white text-slate-400 border-[#cbd5e1]">Equipo fuera de servicio</span>
+        </div>
+    </div>
+
+    <div class="bg-white border border-[#e2e8f0] rounded-xl p-5 shadow-sm">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-[#1e3a8a] mb-1">Encuesta de Satisfacción</h3>
+        <p class="text-[10px] text-slate-400 mb-2">¿Cómo calificaría nuestra atención?</p>
+        <div class="flex gap-2">
+            {% for i in "12345" %}
+            <span class="w-8 h-8 flex items-center justify-center rounded border font-bold text-xs {% if os.satisfaccion|slugify == i or i == "5" and not os.satisfaccion %}bg-[#10b981] text-white border-[#10b981]{% else %}bg-white text-slate-400 border-[#cbd5e1]{% endif %}">
+                {{ i }}
+            </span>
+            {% endfor %}
+        </div>
+        <p class="text-[9px] text-slate-400 mt-1">1 = malo - 5 = excelente</p>
+    </div>
+
+    <div class="bg-white border border-[#e2e8f0] rounded-xl p-5 shadow-sm">
+        <h3 class="text-xs font-bold uppercase tracking-wider text-[#1e3a8a] mb-4">Firmas</h3>
+        <div class="grid grid-cols-2 gap-6">
+            <div class="border border-[#e2e8f0] rounded-lg p-3 bg-[#f8fafc]">
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Ingeniero de Centro Médico — Nombre</label>
+                <div class="w-full bg-white border border-[#cbd5e1] rounded p-1.5 text-xs text-[#334155] font-medium mb-3">Alan Giovanni</div>
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Firma del Ingeniero</label>
+                <div class="w-full bg-white border border-[#cbd5e1] rounded h-32 flex items-center justify-center overflow-hidden">
+                    {% if os.firma_ingeniero %}
+                        <img src="{{ os.firma_ingeniero }}" class="max-h-full max-w-full object-contain mix-blend-multiply" />
+                    {% endif %}
+                </div>
+            </div>
+
+            <div class="border border-[#e2e8f0] rounded-lg p-3 bg-[#f8fafc]">
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Responsable del Área Médica — Nombre</label>
+                <div class="w-full bg-white border border-[#cbd5e1] rounded p-1.5 text-xs text-[#334155] font-medium mb-3">{{ os.nombre_responsable_medico|default:"DR EDUARDO CASTRO" }}</div>
+                
+                <div class="grid grid-cols-2 gap-2 mb-2">
+                    <div>
+                        <label class="block text-[9px] font-bold uppercase text-slate-400 mb-0.5">Cargo</label>
+                        <div class="w-full bg-white border border-[#cbd5e1] rounded p-1 text-xs text-[#334155] min-h-[26px] flex items-center">{{ os.cargo_responsable_medico|default:"Director Médico" }}</div>
+                    </div>
+                </div>
+
+                <label class="block text-[10px] font-bold uppercase text-slate-400 mb-1">Firma del Responsable</label>
+                <div class="w-full bg-white border border-[#cbd5e1] rounded h-24 flex items-center justify-center overflow-hidden">
+                    {% if os.firma_responsable_medico %}
+                        <img src="{{ os.firma_responsable_medico }}" class="max-h-full max-w-full object-contain mix-blend-multiply" />
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<style>
+/* ==========================================
+   ESTILOS BASE PARA PANTALLA
+   ========================================== */
+.print-grid-4 { 
+    display: grid; 
+    grid-template-cols: repeat(4, minmax(0, 1fr)); 
+    gap: 16px; 
+}
+.field-box { 
+    display: flex; 
+    flex-direction: column; 
+}
+.field-box label { 
+    font-size: 11px; 
+    font-weight: 700; 
+    text-transform: uppercase; 
+    color: #64748b; 
+    margin-bottom: 6px; 
+}
+.field-box .val { 
+    background-color: #f8fafc; 
+    border: 1px solid #e2e8f0; 
+    border-radius: 8px; 
+    padding: 10px 14px; 
+    font-size: 14px; 
+    color: #334155; 
+    min-height: 42px; 
+    display: flex; 
+    align-items: center; 
+}
+
+/* ==========================================
+   AISLAMIENTO QUIRÚRGICO DE IMPRESIÓN
+   ========================================== */
+@media print {
+    /* 1. Ocultar absolutamente todo el entorno web del servidor */
+    body * {
+        visibility: hidden !important;
+    }
+    
+    /* 2. Hacer visible ÚNICAMENTE el contenedor de la orden de servicio */
+    #printable-area, #printable-area * {
+        visibility: visible !important;
+    }
+    
+    /* 3. Posicionar el área limpia arriba del todo eliminando saltos */
+    #printable-area {
+        position: absolute !important;
+        left: 0 !important;
+        top: 0 !important;
+        width: 100% !important;
+        margin: 0 !important;
+        padding: 0 !important;
+    }
+
+    /* 4. Forzar los fondos exactos y bordes suaves de los inputs */
+    #printable-area * {
+        -webkit-print-color-adjust: exact !important;
+        print-color-adjust: exact !important;
+    }
+
+    /* 5. Destruir las cabeceras nativas del navegador (SYSTEM2026 y la URL) */
+    @page {
+        margin: 12mm 10mm 12mm 10mm !important;
+    }
+
+    /* Evitar que las firmas se partan a la mitad entre hojas */
+    .firmas-section, [class*="firma"] {
+        page-break-inside: avoid !important;
+    }
+}
+</style>
+{% endblock %}

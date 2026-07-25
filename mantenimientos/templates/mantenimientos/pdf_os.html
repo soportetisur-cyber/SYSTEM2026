@@ -1,0 +1,363 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<style>
+    /* xhtml2pdf NO soporta flexbox ni grid: todo el layout usa <table>.
+       Tampoco ejecuta JavaScript, asi que aqui NO va Tailwind CDN,
+       solo CSS estatico normal. */
+
+    body {
+        font-family: Helvetica, Arial, sans-serif;
+        font-size: 10pt;
+        color: #374151;
+    }
+
+    .header-top {
+        width: 100%;
+    }
+    .header-top td {
+        vertical-align: top;
+    }
+    .volver {
+        color: #6b7280;
+        font-size: 9pt;
+        text-decoration: none;
+    }
+    .badge {
+        text-align: right;
+        font-size: 8pt;
+        font-weight: bold;
+        text-transform: uppercase;
+        color: #047857;
+        background-color: #d1fae5;
+        padding: 3px 10px;
+        border-radius: 3px;
+    }
+
+    .subtitulo-doc {
+        text-align: center;
+        font-size: 8pt;
+        font-weight: bold;
+        letter-spacing: 1px;
+        text-transform: uppercase;
+        color: #9ca3af;
+        margin-top: 2px;
+    }
+    .titulo-os {
+        text-align: center;
+        font-size: 20pt;
+        font-weight: bold;
+        color: #111827;
+        margin: 4px 0 10px 0;
+    }
+    .nota-instructiva {
+        text-align: center;
+        font-size: 8pt;
+        font-style: italic;
+        color: #9ca3af;
+        margin-bottom: 16px;
+    }
+
+    .seccion {
+        border: 1px solid #e5e7eb;
+        border-radius: 4px;
+        padding: 10px 12px;
+        margin-bottom: 10px;
+    }
+    .seccion-titulo {
+        font-size: 8.5pt;
+        font-weight: bold;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #4f46e5;
+        margin-bottom: 8px;
+    }
+
+    .campo-label {
+        font-size: 7.5pt;
+        font-weight: bold;
+        text-transform: uppercase;
+        color: #6366f1;
+        margin-bottom: 2px;
+    }
+    .campo-valor {
+        background-color: #f3f4f6;
+        border: 1px solid #e5e7eb;
+        border-radius: 3px;
+        padding: 5px 8px;
+        font-size: 9.5pt;
+        color: #374151;
+    }
+
+    table.datos-grid {
+        width: 100%;
+    }
+    table.datos-grid td {
+        width: 25%;
+        vertical-align: top;
+        padding: 0 6px 6px 0;
+    }
+
+    table.refacciones {
+        width: 100%;
+        border-collapse: collapse;
+        margin-top: 4px;
+    }
+    table.refacciones th {
+        background-color: #0f172a;
+        color: #ffffff;
+        font-size: 8pt;
+        text-transform: uppercase;
+        padding: 6px 8px;
+        text-align: left;
+    }
+    table.refacciones td {
+        border-bottom: 1px solid #e5e7eb;
+        padding: 6px 8px;
+        font-size: 9pt;
+    }
+    .sin-refacciones {
+        text-align: center;
+        color: #a5b4fc;
+        font-size: 9pt;
+        padding: 10px;
+    }
+
+    table.pills {
+        border-collapse: separate;
+        border-spacing: 6px 0;
+    }
+    table.pills td {
+        padding: 0;
+        white-space: nowrap;
+    }
+    .pill {
+        display: block;
+        padding: 6px 14px;
+        border-radius: 14px;
+        font-size: 8.5pt;
+        font-weight: bold;
+        border: 1px solid #d1d5db;
+        background-color: #f9fafb;
+        color: #6b7280;
+        text-align: center;
+    }
+    .pill-activo-oscuro {
+        background-color: #0f172a;
+        color: #ffffff;
+        border-color: #0f172a;
+    }
+    .pill-activo-verde {
+        background-color: #10b981;
+        color: #ffffff;
+        border-color: #10b981;
+    }
+
+    table.firmas {
+        width: 100%;
+    }
+    table.firmas td {
+        width: 50%;
+        vertical-align: top;
+        padding-right: 12px;
+    }
+    .firma-caja {
+        border: 1px solid #e5e7eb;
+        border-radius: 4px;
+        height: 90px;
+        text-align: center;
+        vertical-align: middle;
+    }
+    .firma-caja img {
+        max-height: 85px;
+        max-width: 100%;
+    }
+</style>
+</head>
+<body>
+
+    <table class="header-top">
+        <tr>
+            <td style="text-align:left;"><span class="volver">Sistema de Mantenimiento</span></td>
+            <td style="text-align:right;">
+                <span class="badge">{{ reporte.get_estatus_display|default:reporte.estatus }}</span>
+            </td>
+        </tr>
+    </table>
+
+    <p class="subtitulo-doc">Orden de Servicio &middot; FTCM-02 REV.02</p>
+    <p class="titulo-os">{{ os.codigo_os }}</p>
+    <p class="nota-instructiva">
+        Documento generado automaticamente a partir del reporte de falla {{ reporte.num_falla }}.
+    </p>
+
+    <!-- DATOS DEL SERVICIO -->
+    <div class="seccion">
+        <div class="seccion-titulo">Datos del Servicio</div>
+        <table class="datos-grid">
+            <tr>
+                <td>
+                    <div class="campo-label">Unidad Medica</div>
+                    <div class="campo-valor">{{ reporte.unidad_medica }}</div>
+                </td>
+                <td>
+                    <div class="campo-label">Area Solicitante</div>
+                    <div class="campo-valor">&nbsp;</div>
+                </td>
+                <td>
+                    <div class="campo-label">Fecha</div>
+                    <div class="campo-valor">{{ reporte.fecha|date:"Y-m-d" }}</div>
+                </td>
+                <td>
+                    <div class="campo-label">No. de Servicio</div>
+                    <div class="campo-valor">{{ os.codigo_os }}</div>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- DATOS DEL EQUIPO MEDICO -->
+    <div class="seccion">
+        <div class="seccion-titulo">Datos del Equipo Medico</div>
+        <table class="datos-grid">
+            <tr>
+                <td>
+                    <div class="campo-label">Equipo</div>
+                    <div class="campo-valor">{{ reporte.equipo.equipo }}</div>
+                </td>
+                <td>
+                    <div class="campo-label">Marca</div>
+                    <div class="campo-valor">{{ reporte.equipo.marca }}</div>
+                </td>
+                <td>
+                    <div class="campo-label">Modelo</div>
+                    <div class="campo-valor">{{ reporte.equipo.modelo }}</div>
+                </td>
+                <td>
+                    <div class="campo-label">No. de Serie</div>
+                    <div class="campo-valor">{{ reporte.num_serie }}</div>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- FALLA REPORTADA -->
+    <div class="seccion">
+        <div class="seccion-titulo">Falla Reportada</div>
+        <div class="campo-valor">{{ reporte.problema_reportado }}</div>
+    </div>
+
+    <!-- DESCRIPCION TECNICA -->
+    <div class="seccion">
+        <div class="seccion-titulo">Descripcion Tecnica del Servicio</div>
+        <div class="campo-valor">{{ os.diagnostico_tecnico }}</div>
+
+        <table class="datos-grid" style="margin-top:8px;">
+            <tr>
+                <td>
+                    <div class="campo-label">Hora de Inicio</div>
+                    <div class="campo-valor">{{ os.hora_inicio|time:"H:i" }}</div>
+                </td>
+                <td>
+                    <div class="campo-label">Hora de Cierre</div>
+                    <div class="campo-valor">{{ os.hora_cierre|time:"H:i" }}</div>
+                </td>
+                <td>
+                    <div class="campo-label">Horas Totales</div>
+                    <div class="campo-valor">{{ os.horas_totales }}</div>
+                </td>
+                <td></td>
+            </tr>
+        </table>
+    </div>
+
+    <!-- REFACCIONES -->
+    <div class="seccion">
+        <div class="seccion-titulo">Refacciones y Herramientas Utilizadas</div>
+        <table class="refacciones">
+            <tr>
+                <th style="width:12%;">Cant.</th>
+                <th style="width:15%;">U.M.</th>
+                <th>Descripcion</th>
+                <th style="width:20%;">No. de Parte</th>
+            </tr>
+            {% for r in refacciones %}
+            <tr>
+                <td>{{ r.cantidad }}</td>
+                <td>{{ r.unidad_medica }}</td>
+                <td>{{ r.descripcion }}</td>
+                <td>{{ r.num_parte|default:"-" }}</td>
+            </tr>
+            {% empty %}
+            <tr>
+                <td colspan="4" class="sin-refacciones">Sin refacciones registradas para esta falla.</td>
+            </tr>
+            {% endfor %}
+        </table>
+    </div>
+
+    <!-- CLASIFICACION -->
+    <div class="seccion">
+        <div class="seccion-titulo">Clasificacion del Servicio</div>
+        <table class="pills"><tr>
+            {% for value, texto in os.Clasificacion.choices %}
+            <td><div class="pill {% if os.clasificacion == value %}pill-activo-oscuro{% endif %}">{{ texto }}</div></td>
+            {% endfor %}
+        </tr></table>
+    </div>
+
+    <!-- ESTADO SITUACIONAL -->
+    <div class="seccion">
+        <div class="seccion-titulo">Estado Situacional</div>
+        <table class="pills"><tr>
+            <td><div class="pill {% if os.estado_situacional == 'FUNCIONAL' %}pill-activo-verde{% endif %}">Equipo Funcional</div></td>
+            <td><div class="pill {% if os.estado_situacional == 'FUERA_SERVICIO' %}pill-activo-verde{% endif %}">Equipo Fuera de Servicio</div></td>
+        </tr></table>
+    </div>
+
+    <!-- ENCUESTA -->
+    <div class="seccion">
+        <div class="seccion-titulo">Encuesta de Satisfaccion</div>
+        <table class="pills"><tr>
+            {% for i in "12345" %}
+            <td><div class="pill {% if os.satisfaccion|stringformat:"s" == i %}pill-activo-verde{% endif %}">{{ i }}</div></td>
+            {% endfor %}
+        </tr></table>
+    </div>
+
+    <!-- FIRMAS -->
+    <div class="seccion">
+        <div class="seccion-titulo">Firmas</div>
+        <table class="firmas">
+            <tr>
+                <td>
+                    <div class="campo-label">Ingeniero de Centro Medico</div>
+                    <div class="campo-valor" style="margin-bottom:6px;">
+                        {{ reporte.ingeniero_principal.get_full_name|default:reporte.ingeniero_principal.username }}
+                    </div>
+                    <div class="firma-caja">
+                        {% if os.firma_ingeniero %}
+                            <img src="{{ os.firma_ingeniero }}">
+                        {% else %}
+                            Sin firma registrada
+                        {% endif %}
+                    </div>
+                </td>
+                <td>
+                    <div class="campo-label">Responsable del Area Medica</div>
+                    <div class="campo-valor" style="margin-bottom:6px;">{{ os.nombre_responsable_medico }}</div>
+                    <div class="firma-caja">
+                        {% if os.firma_responsable_medico %}
+                            <img src="{{ os.firma_responsable_medico }}">
+                        {% else %}
+                            Sin firma registrada
+                        {% endif %}
+                    </div>
+                </td>
+            </tr>
+        </table>
+    </div>
+
+</body>
+</html>

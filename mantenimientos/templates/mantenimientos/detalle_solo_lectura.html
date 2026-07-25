@@ -1,0 +1,22 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="p-6 bg-slate-900 text-white min-h-screen">
+    <div class="max-w-2xl mx-auto bg-slate-800 p-6 rounded-xl border border-emerald-500">
+        <h2 class="text-xl font-bold mb-4 text-emerald-400">Servicio Finalizado</h2>
+        <p class="text-slate-300 mb-6">Este reporte ya ha sido atendido y validado. No se permiten ediciones.</p>
+        
+        <div class="space-y-4">
+            <p><strong>Equipo:</strong> {{ reporte.equipo.equipo }}</p>
+            <p><strong>Diagnóstico:</strong> {{ os.diagnostico_tecnico }}</p>
+            </div>
+
+        <div class="mt-8">
+            <a href="{% url 'mantenimientos:descargar_os_pdf' os.id %}" 
+               class="block w-full text-center bg-blue-600 hover:bg-blue-500 text-white py-2 rounded font-bold">
+               📄 Descargar Orden de Servicio (PDF)
+            </a>
+            <a href="{% url 'mantenimientos:lista_fallas' %}" class="block mt-2 text-center text-slate-400">Volver al listado</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

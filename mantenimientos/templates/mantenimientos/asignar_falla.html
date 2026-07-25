@@ -1,0 +1,19 @@
+<div class="max-w-xl mx-auto mt-10 p-6 bg-white rounded-xl shadow-lg border border-slate-200">
+    <h2 class="text-xl font-bold text-slate-800 mb-4">Asignar Falla: {{ falla.num_falla }}</h2>
+    <p class="text-sm text-slate-500 mb-6">{{ falla.problema_reportado }}</p>
+
+    <form method="POST">
+        {% csrf_token %}
+        <div class="mb-4">
+            <label class="block text-sm font-medium text-slate-700">Seleccionar Ingeniero:</label>
+            <select name="ingeniero" class="w-full mt-1 p-2 border border-slate-300 rounded-lg">
+                {% for ing in ingenieros %}
+                    <option value="{{ ing.id }}">{{ ing.first_name }} {{ ing.last_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <button type="submit" class="w-full bg-emerald-600 text-white py-2 rounded-lg font-bold hover:bg-emerald-500 transition">
+            Confirmar Asignación
+        </button>
+    </form>
+</div>

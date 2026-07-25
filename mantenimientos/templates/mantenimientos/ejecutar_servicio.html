@@ -1,0 +1,429 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Ejecutar Servicio - OS-2026-{{ reporte.id|stringformat:"03d" }}{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto my-6 px-4">
+    <div class="flex flex-col md:flex-row md:items-center md:justify-between border-b border-slate-700 pb-4 mb-6">
+        <div>
+            <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Orden de Servicio Temporal</span>
+            <h1 class="text-3xl font-bold text-slate-100 tracking-tight">OS-2026-{{ reporte.id|stringformat:"03d" }}</h1>
+            <p class="text-sm text-slate-400 mt-1">Falla reportada en: <span class="text-slate-200 font-medium">{{ reporte.unidad_medica }}</span></p>
+        </div>
+        <div class="mt-4 md:mt-0">
+            <a href="{% url 'mantenimientos:lista_fallas' %}" class="px-4 py-2 bg-slate-800 text-slate-300 rounded-lg text-sm font-medium hover:bg-slate-700 transition">← Volver</a>
+        </div>
+    </div>
+
+    <form method="POST" id="form-servicio" class="space-y-6">
+        {% csrf_token %}
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-xl">
+            <h2 class="text-lg font-bold text-slate-200 mb-4 flex items-center gap-2">
+                <span class="flex items-center justify-center w-6 h-6 rounded-full bg-emerald-500/10 text-emerald-400 text-xs">1</span>
+                ¿Cuál es la situación actual del servicio?
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+
+    <label class="relative flex flex-col p-4 bg-slate-800/50 border border-slate-700 rounded-xl cursor-pointer select-none
+                   hover:border-emerald-500/60 transition
+                   has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-500/10 has-[:checked]:ring-1 has-[:checked]:ring-emerald-500">
+        <input type="radio" name="escenario" value="SOLUCIONADO"
+               class="absolute top-4 right-4 h-4 w-4 accent-emerald-500"
+               {% if os.escenario == 'SOLUCIONADO' %}checked{% endif %}
+               {% if es_solo_lectura %}disabled{% endif %}
+               onchange="evaluarEscenario(this.value)">
+        <span class="font-semibold text-slate-200 text-sm pr-6">Resuelto al Momento</span>
+        <span class="text-xs text-slate-400 mt-1">Se solucionó usando Stock disponible o mediante ajuste técnico inmediato.</span>
+    </label>
+
+    <label class="relative flex flex-col p-4 bg-slate-800/50 border border-slate-700 rounded-xl cursor-pointer select-none
+                   hover:border-emerald-500/60 transition
+                   has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-500/10 has-[:checked]:ring-1 has-[:checked]:ring-emerald-500">
+        <input type="radio" name="escenario" value="COMPRA_SITIO"
+               class="absolute top-4 right-4 h-4 w-4 accent-emerald-500"
+               {% if os.escenario == 'COMPRA_SITIO' %}checked{% endif %}
+               {% if es_solo_lectura %}disabled{% endif %}
+               onchange="evaluarEscenario(this.value)">
+        <span class="font-semibold text-slate-200 text-sm pr-6">Compra en Sitio</span>
+        <span class="text-xs text-slate-400 mt-1">Se adquirieron insumos menores localmente (Caja chica / Reembolso).</span>
+    </label>
+
+    <label class="relative flex flex-col p-4 bg-slate-800/50 border border-slate-700 rounded-xl cursor-pointer select-none
+                   hover:border-emerald-500/60 transition
+                   has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-500/10 has-[:checked]:ring-1 has-[:checked]:ring-emerald-500">
+        <input type="radio" name="escenario" value="REQUIERE_REQUI"
+               class="absolute top-4 right-4 h-4 w-4 accent-emerald-500"
+               {% if os.escenario == 'REQUIERE_REQUI' %}checked{% endif %}
+               {% if es_solo_lectura %}disabled{% endif %}
+               onchange="evaluarEscenario(this.value)">
+        <span class="font-semibold text-slate-200 text-sm pr-6">Requiere Requisición</span>
+        <span class="text-xs text-slate-400 mt-1">Pieza mayor o costosa. Se levantará requisición formal en oficina.</span>
+    </label>
+
+    <label class="relative flex flex-col p-4 bg-slate-800/50 border border-slate-700 rounded-xl cursor-pointer select-none
+                   hover:border-emerald-500/60 transition
+                   has-[:checked]:border-emerald-500 has-[:checked]:bg-emerald-500/10 has-[:checked]:ring-1 has-[:checked]:ring-emerald-500">
+        <input type="radio" name="escenario" value="REPROGRAMADO"
+               class="absolute top-4 right-4 h-4 w-4 accent-emerald-500"
+               {% if os.escenario == 'REPROGRAMADO' %}checked{% endif %}
+               {% if es_solo_lectura %}disabled{% endif %}
+               onchange="evaluarEscenario(this.value)">
+        <span class="font-semibold text-slate-200 text-sm pr-6">Reprogramar Visita</span>
+        <span class="text-xs text-slate-400 mt-1">Falta de herramientas complejas o logística. Se requiere agendar otra fecha.</span>
+    </label>
+
+</div>
+        </div>
+
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-xl grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="md:col-span-2 space-y-4">
+                <h2 class="text-lg font-bold text-slate-200 flex items-center gap-2">
+                    <span class="flex items-center justify-center w-6 h-6 rounded-full bg-emerald-500/10 text-emerald-400 text-xs">2</span>
+                    Diagnóstico Técnico (Biomédico)
+                </h2>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase mb-2">Problema Reportado (Inicial)</label>
+                    <div class="w-full bg-slate-800 border border-slate-700 text-slate-300 rounded-lg p-3 text-sm">
+                        {{ reporte.problema_reported|default:"No detallado" }}
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase mb-2">Hallazgos y Acciones Realizadas</label>
+                    <textarea name="diagnostico_tecnico" {% if es_solo_lectura %}disabled{% endif %} rows="4" required class="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-lg p-3 text-sm focus:border-emerald-500 focus:ring-1 focus:ring-emerald-500 outline-none placeholder-slate-600" placeholder="Describe detalladamente las pruebas realizadas y el estado final..." value="{{ os.diagnostico_tecnico}}">{% if os %}{{ os.diagnostico_tecnico }}{% endif %}</textarea>
+                </div>
+            </div>
+
+            <div class="bg-slate-950 border border-slate-900 rounded-xl p-4 space-y-4 h-fit">
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase mb-2">Clasificación del Servicio</label>
+                    <select name="clasificacion" {% if es_solo_lectura %}disabled{% endif %} class="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-lg p-2.5 text-sm focus:border-emerald-500 outline-none">
+                        <option value="PREVENTIVO">Mantenimiento preventivo</option>
+                        <option value="CORRECTIVO" selected>Mantenimiento correctivo</option>
+                        <option value="INSTALACION">Instalación</option>
+                        <option value="OTRO">Otro</option>
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase mb-2">Estado Situacional del Equipo</label>
+                    <select name="estado_situacional" {% if es_solo_lectura %}disabled{% endif %} id="estado_situacional" class="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-lg p-2.5 text-sm focus:border-emerald-500 outline-none">
+                        <option value="FUNCIONAL">Equipo Funcional al 100%</option>
+                        <option value="PARCIAL">Equipo Funcional Parcial (Con Deducción)</option>
+                        <option value="FUERA_SERVICIO">Equipo Fuera de Servicio</option>
+                    </select>
+                </div>
+                <div class="grid grid-cols-2 gap-2">
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Hora Inicio</label>
+                        <input type="time" name="hora_inicio" value="{{ os.hora_inicio|time:'H:i' }}" {% if es_solo_lectura %}disabled{% endif %} required class="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-lg p-2 text-sm text-center focus:border-emerald-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Hora Cierre</label>
+                        <input type="time" name="hora_cierre" value="{{ os.hora_cierre|time:'H:i' }}" {% if es_solo_lectura %}disabled{% endif %} required class="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-lg p-2 text-sm text-center focus:border-emerald-500 outline-none">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+     <!-- ============ SECCION 3: REFACCIONES (con soporte solo lectura) ============ -->
+<div id="seccion-refacciones" class="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-xl">
+    <div class="flex items-center justify-between mb-4">
+        <h2 class="text-lg font-bold text-slate-200 flex items-center gap-2">
+            <span class="flex items-center justify-center w-6 h-6 rounded-full bg-emerald-500/10 text-emerald-400 text-xs">3</span>
+            Refacciones y Herramientas Utilizadas
+        </h2>
+        {% if not es_solo_lectura %}
+        <button type="button" onclick="agregarFilaRefaccion()" id="btn-agregar-refaccion" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white font-medium text-xs rounded-lg transition flex items-center gap-1">
+            + Agregar Insumo
+        </button>
+        {% endif %}
+    </div>
+
+    {% if not es_solo_lectura %}
+    <div id="alerta-requisicion" class="hidden p-4 bg-amber-500/10 border border-amber-500/20 text-amber-400 text-sm rounded-lg mb-4">
+        ⚠️ <strong>Nota Operativa:</strong> Al guardar este reporte bajo el estado de <strong>Requisición</strong>, se creará un borrador automático de solicitud de compra para que el Coordinador y el Gerente Operativo lo aprueben en su bandeja de entrada.
+    </div>
+    {% endif %}
+
+    <div class="overflow-x-auto">
+        <table class="w-full text-left text-sm text-slate-300" id="tabla-refacciones">
+            <thead class="text-xs uppercase bg-slate-950 text-slate-400 border border-slate-850">
+                <tr>
+                    <th class="p-3 w-20 text-center">Cant.</th>
+                    <th class="p-3 w-28">U.M.</th>
+                    <th class="p-3">Descripción / Refacción</th>
+                    <th class="p-3 w-48">No. Parte / Serie</th>
+                    <th class="p-3 w-16 text-center"></th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-slate-800 border-x border-b border-slate-850 bg-slate-950/40">
+                {% if os and os.refacciones.all %}
+                    {% for r in os.refacciones.all %}
+                    <tr class="fila-refaccion">
+                        <td class="p-2">
+                            <input type="number" name="cantidades[]" value="{{ r.cantidad }}" min="1"
+                                   {% if es_solo_lectura %}disabled{% endif %}
+                                   class="w-full bg-slate-900 border border-slate-800 text-center rounded p-1 text-slate-200 text-sm outline-none focus:border-emerald-500 disabled:opacity-60 disabled:cursor-not-allowed">
+                        </td>
+                        <td class="p-2">
+                            <select name="unidades[]" {% if es_solo_lectura %}disabled{% endif %}
+                                    class="w-full bg-slate-900 border border-slate-800 rounded p-1 text-slate-200 text-sm outline-none focus:border-emerald-500 disabled:opacity-60 disabled:cursor-not-allowed">
+                                <option value="PZ" {% if r.unidad_medica == 'PZ' %}selected{% endif %}>Pieza (PZ)</option>
+                                <option value="KIT" {% if r.unidad_medica == 'KIT' %}selected{% endif %}>Kit</option>
+                                <option value="M" {% if r.unidad_medica == 'M' %}selected{% endif %}>Metro (M)</option>
+                            </select>
+                        </td>
+                        <td class="p-2">
+                            <input type="text" name="descripciones[]" value="{{ r.descripcion }}"
+                                   {% if es_solo_lectura %}disabled{% endif %}
+                                   class="w-full bg-slate-900 border border-slate-800 rounded p-1 px-2 text-slate-200 text-sm outline-none focus:border-emerald-500 disabled:opacity-60 disabled:cursor-not-allowed">
+                        </td>
+                        <td class="p-2">
+                            <input type="text" name="num_partes[]" value="{{ r.num_parte|default:'' }}"
+                                   {% if es_solo_lectura %}disabled{% endif %}
+                                   class="w-full bg-slate-900 border border-slate-800 rounded p-1 px-2 text-slate-200 text-sm outline-none focus:border-emerald-500 disabled:opacity-60 disabled:cursor-not-allowed">
+                        </td>
+                        <td class="p-2 text-center">
+                            {% if not es_solo_lectura %}
+                            <button type="button" onclick="eliminarFila(this)" class="text-slate-500 hover:text-red-400 transition">🗑️</button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                {% else %}
+                    <tr class="fila-refaccion">
+                        <td class="p-2"><input type="number" name="cantidades[]" value="1" min="1" {% if es_solo_lectura %}disabled{% endif %} class="w-full bg-slate-900 border border-slate-800 text-center rounded p-1 text-slate-200 text-sm outline-none focus:border-emerald-500 disabled:opacity-60"></td>
+                        <td class="p-2">
+                            <select name="unidades[]" {% if es_solo_lectura %}disabled{% endif %} class="w-full bg-slate-900 border border-slate-800 rounded p-1 text-slate-200 text-sm outline-none focus:border-emerald-500 disabled:opacity-60">
+                                <option value="PZ">Pieza (PZ)</option>
+                                <option value="KIT">Kit</option>
+                                <option value="M">Metro (M)</option>
+                            </select>
+                        </td>
+                        <td class="p-2"><input type="text" name="descripciones[]" placeholder="Ej. Sensor de flujo de oxígeno" {% if es_solo_lectura %}disabled{% endif %} class="w-full bg-slate-900 border border-slate-800 rounded p-1 px-2 text-slate-200 text-sm outline-none focus:border-emerald-500 disabled:opacity-60"></td>
+                        <td class="p-2"><input type="text" name="num_partes[]" placeholder="Opcional" {% if es_solo_lectura %}disabled{% endif %} class="w-full bg-slate-900 border border-slate-800 rounded p-1 px-2 text-slate-200 text-sm outline-none focus:border-emerald-500 disabled:opacity-60"></td>
+                        <td class="p-2 text-center">
+                            {% if not es_solo_lectura %}
+                            <button type="button" onclick="eliminarFila(this)" class="text-slate-500 hover:text-red-400 transition">🗑️</button>
+                            {% endif %}
+                        </td>
+                    </tr>
+                {% endif %}
+            </tbody>
+        </table>
+    </div>
+</div>
+
+<!-- ============ SECCION 4: VALIDACION, ENCUESTA Y FIRMAS (con soporte solo lectura) ============ -->
+<div class="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-xl space-y-6">
+    <h2 class="text-lg font-bold text-slate-200 flex items-center gap-2">
+        <span class="flex items-center justify-center w-6 h-6 rounded-full bg-emerald-500/10 text-emerald-400 text-xs">4</span>
+        Validación, Encuesta y Firmas Digitales
+    </h2>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 bg-slate-950 p-4 border border-slate-850 rounded-xl">
+        <div class="md:col-span-2">
+            <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Nombre del Responsable de la Unidad Médica</label>
+            <input type="text" name="nombre_responsable" value="{{ os.nombre_responsable_medico|default:'' }}"
+                   {% if es_solo_lectura %}disabled{% else %}required{% endif %}
+                   class="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-lg p-2 text-sm outline-none focus:border-emerald-500 disabled:opacity-60 disabled:cursor-not-allowed"
+                   placeholder="Ej. Dr. Eduardo Castro">
+        </div>
+        <div>
+            <label class="block text-xs font-bold text-slate-400 uppercase mb-1">Cargo (Opcional)</label>
+            <input type="text" name="cargo_responsable" value="{{ os.cargo_responsable_medico|default:'' }}"
+                   {% if es_solo_lectura %}disabled{% endif %}
+                   class="w-full bg-slate-900 border border-slate-800 text-slate-200 rounded-lg p-2 text-sm outline-none focus:border-emerald-500 disabled:opacity-60 disabled:cursor-not-allowed"
+                   placeholder="Ej. Director Médico">
+        </div>
+    </div>
+
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between border-y border-slate-850 py-4">
+        <span class="text-sm font-medium text-slate-300 mb-2 sm:mb-0">¿Cómo calificaría nuestra atención en este servicio?</span>
+        <div class="flex gap-2">
+            {% for i in "12345" %}
+            <label class="w-10 h-10 flex items-center justify-center bg-slate-800 border border-slate-700 text-slate-300 font-bold rounded-lg select-none check-satisfaccion
+                          {% if es_solo_lectura %}opacity-70 pointer-events-none{% else %}cursor-pointer hover:bg-slate-700{% endif %}">
+                <input type="radio" name="satisfaccion" value="{{ i }}" class="hidden"
+                       {% if os %}{% if os.satisfaccion|stringformat:"s" == i %}checked{% endif %}{% elif i == "5" %}checked{% endif %}
+                       {% if es_solo_lectura %}disabled{% endif %}
+                       onchange="resaltarCalificacion(this)">
+                {{ i }}
+            </label>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="flex flex-col">
+            <label class="block text-xs font-bold text-slate-400 uppercase mb-2">Firma del Ingeniero de Centro Médico</label>
+            <div class="border border-slate-800 rounded-xl overflow-hidden bg-slate-950 relative">
+                <canvas id="canvas_ing" width="450" height="180"
+                        class="w-full h-44 {% if es_solo_lectura %}cursor-not-allowed{% else %}cursor-crosshair{% endif %}"
+                        data-firma="{{ os.firma_ingeniero|default:'' }}"></canvas>
+            </div>
+            {% if not es_solo_lectura %}
+            <button type="button" onclick="limpiarCanvas('canvas_ing', 'firma_ingeniero_data')" class="text-xs text-red-400 hover:text-red-300 text-left mt-2 w-fit">✕ Limpiar Firma</button>
+            {% endif %}
+            <input type="hidden" name="firma_ingeniero_data" id="firma_ingeniero_data" {% if not es_solo_lectura %}required{% endif %}>
+        </div>
+
+        <div class="flex flex-col">
+            <label class="block text-xs font-bold text-slate-400 uppercase mb-2">Firma del Responsable del Área Médica</label>
+            <div class="border border-slate-800 rounded-xl overflow-hidden bg-slate-950 relative">
+                <canvas id="canvas_resp" width="450" height="180"
+                        class="w-full h-44 {% if es_solo_lectura %}cursor-not-allowed{% else %}cursor-crosshair{% endif %}"
+                        data-firma="{{ os.firma_responsable_medico|default:'' }}"></canvas>
+            </div>
+            {% if not es_solo_lectura %}
+            <button type="button" onclick="limpiarCanvas('canvas_resp', 'firma_responsable_data')" class="text-xs text-red-400 hover:text-red-300 text-left mt-2 w-fit">✕ Limpiar Firma</button>
+            {% endif %}
+            <input type="hidden" name="firma_responsable_data" id="firma_responsable_data" {% if not es_solo_lectura %}required{% endif %}>
+        </div>
+    </div>
+</div>
+
+        <div class="flex justify-end gap-4">
+            {% if not es_solo_lectura %}
+            <button type="submit" class="px-6 py-3 bg-emerald-600 hover:bg-emerald-500 text-white font-bold rounded-xl shadow-lg transition">
+                Guardar y Cerrar Servicio
+            </button>
+                            {% else %}
+                            <a href="{% url 'mantenimientos:descargar_os_pdf' os.id %}" class="btn-pdf">
+        📄 Descargar Orden de Servicio (PDF)
+    </a>
+{% endif %}
+
+        </div>
+    </form>
+</div>
+
+
+<script>
+
+document.addEventListener("DOMContentLoaded", () => {
+    // {{ es_solo_lectura|yesno:"true,false" }} se convierte literalmente en
+    // el booleano true/false de JS (truco del filtro yesno de Django).
+    const soloLectura = {{ es_solo_lectura|yesno:"true,false" }};
+
+    configurarCanvas("canvas_ing", "firma_ingeniero_data", soloLectura);
+    configurarCanvas("canvas_resp", "firma_responsable_data", soloLectura);
+
+    document.querySelectorAll('.check-satisfaccion').forEach(label => {
+        if (label.querySelector('input').checked) {
+            label.classList.add('bg-emerald-600', 'text-white', 'border-emerald-500');
+        }
+    });
+});
+
+function evaluarEscenario(valor) {
+    const selectorEstado = document.getElementById("estado_situacional");
+    const alertaReq = document.getElementById("alerta-requisicion");
+
+    if (valor === "REQUIERE_REQUI") {
+        selectorEstado.value = "FUERA_SERVICIO";
+        if (alertaReq) alertaReq.classList.remove("hidden");
+    } else if (valor === "REPROGRAMADO") {
+        selectorEstado.value = "FUERA_SERVICIO";
+        if (alertaReq) alertaReq.classList.add("hidden");
+    } else {
+        selectorEstado.value = "FUNCIONAL";
+        if (alertaReq) alertaReq.classList.add("hidden");
+    }
+}
+
+function agregarFilaRefaccion() {
+    const tbody = document.querySelector("#tabla-refacciones tbody");
+    const nuevaFila = document.querySelector(".fila-refaccion").cloneNode(true);
+
+    nuevaFila.querySelectorAll("input").forEach(input => {
+        if (input.type === "number") input.value = 1;
+        else input.value = "";
+    });
+    tbody.appendChild(nuevaFila);
+}
+
+function eliminarFila(boton) {
+    const filas = document.querySelectorAll(".fila-refaccion");
+    if (filas.length > 1) {
+        boton.closest("tr").remove();
+    }
+}
+
+function resaltarCalificacion(radio) {
+    document.querySelectorAll('.check-satisfaccion').forEach(label => {
+        label.classList.remove('bg-emerald-600', 'text-white', 'border-emerald-500');
+    });
+    if (radio.checked) {
+        radio.parentElement.classList.add('bg-emerald-600', 'text-white', 'border-emerald-500');
+    }
+}
+
+/**
+ * Configura un canvas de firma. Si ya trae una firma guardada
+ * (data-firma en el HTML), la dibuja de inmediato. Si soloLectura es
+ * true, NO registra los eventos de dibujo (mousedown/mousemove), asi
+ * que el usuario no puede modificar una firma ya cerrada.
+ */
+function configurarCanvas(canvasId, inputId, soloLectura) {
+    const canvas = document.getElementById(canvasId);
+    const ctx = canvas.getContext("2d");
+    let trazando = false;
+
+    ctx.strokeStyle = "#34d399";
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = "round";
+
+    // Si ya existe una firma guardada, la pintamos en el canvas y la
+    // dejamos precargada en el input oculto correspondiente.
+    const firmaGuardada = canvas.dataset.firma;
+    if (firmaGuardada) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        img.src = firmaGuardada;
+
+        const inputOculto = document.getElementById(inputId);
+        if (inputOculto) inputOculto.value = firmaGuardada;
+    }
+
+    // En modo solo lectura no permitimos volver a dibujar sobre la firma.
+    if (soloLectura) {
+        return;
+    }
+
+    const obtenerPosicion = (e) => {
+        const rect = canvas.getBoundingClientRect();
+        return {
+            x: (e.clientX || e.touches[0].clientX) - rect.left,
+            y: (e.clientY || e.touches[0].clientY) - rect.top
+        };
+    };
+
+    const iniciar = (e) => { trazando = true; ctx.beginPath(); mover(e); };
+    const mover = (e) => {
+        if (!trazando) return;
+        const pos = obtenerPosicion(e);
+        ctx.lineTo(pos.x, pos.y);
+        ctx.stroke();
+        document.getElementById(inputId).value = canvas.toDataURL();
+    };
+    const parar = () => { trazando = false; };
+
+    canvas.addEventListener("mousedown", iniciar);
+    canvas.addEventListener("mousemove", mover);
+    canvas.addEventListener("mouseup", parar);
+
+    canvas.addEventListener("touchstart", iniciar, {passive: true});
+    canvas.addEventListener("touchmove", mover, {passive: true});
+    canvas.addEventListener("touchend", parar);
+}
+
+function limpiarCanvas(canvasId, inputId) {
+    const canvas = document.getElementById(canvasId);
+    const ctx = canvas.getContext("2d");
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    document.getElementById(inputId).value = "";
+}
+</script>   
+{% endblock %}

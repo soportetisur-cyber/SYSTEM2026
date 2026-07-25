@@ -1,0 +1,103 @@
+{% extends 'base.html' %}
+
+{% block title %}Editar {{ vehiculo.placa }} - SYSTEM2026{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto">
+
+    <div class="mb-6 flex items-center justify-between">
+        <h1 class="text-2xl font-bold text-slate-100 tracking-tight">Editar Vehículo — {{ vehiculo.placa }}</h1>
+        <a href="{% url 'vehiculos:gestion_flota' %}" class="text-sm text-slate-400 hover:text-slate-200">&larr; Volver</a>
+    </div>
+
+    <div class="bg-slate-900/70 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-2xl">
+        <form method="post" enctype="multipart/form-data" class="p-6 sm:p-8">
+            {% csrf_token %}
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Placa</label>
+                    <input type="text" name="placa" value="{{ vehiculo.placa }}" required class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Empresa</label>
+                    <input type="text" name="empresa" value="{{ vehiculo.empresa }}" class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Marca</label>
+                    <input type="text" name="marca" value="{{ vehiculo.marca }}" class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Modelo</label>
+                    <input type="text" name="modelo" value="{{ vehiculo.modelo }}" class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Año</label>
+                    <input type="number" name="anio" value="{{ vehiculo.anio|default:'' }}" class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Tipo</label>
+                    <select name="tipo" class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        {% for value, texto in tipos %}
+                            <option value="{{ value }}" {% if vehiculo.tipo == value %}selected{% endif %}>{{ texto }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Estado</label>
+                    <select name="estado" class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        {% for value, texto in estados %}
+                            <option value="{{ value }}" {% if vehiculo.estado == value %}selected{% endif %}>{{ texto }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Odómetro</label>
+                    <input type="number" name="odometro" value="{{ vehiculo.odometro }}" class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+            </div>
+
+            <div class="mt-4">
+                <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Notas</label>
+                <textarea name="notas" rows="3" class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">{{ vehiculo.notas }}</textarea>
+            </div>
+
+            <div class="mt-5">
+                <p class="text-xs font-semibold uppercase text-slate-400 mb-2">
+                    Actualizar fotos (opcional — se agrega un snapshot nuevo al historial, no borra las anteriores)
+                </p>
+                <div class="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                    <label class="text-xs text-slate-400">Frontal <input type="file" name="foto_frontal" accept="image/*" class="block w-full text-xs text-slate-400 mt-1"></label>
+                    <label class="text-xs text-slate-400">Trasera <input type="file" name="foto_trasera" accept="image/*" class="block w-full text-xs text-slate-400 mt-1"></label>
+                    <label class="text-xs text-slate-400">Lat. derecho <input type="file" name="foto_lateral_derecho" accept="image/*" class="block w-full text-xs text-slate-400 mt-1"></label>
+                    <label class="text-xs text-slate-400">Lat. izquierdo <input type="file" name="foto_lateral_izquierdo" accept="image/*" class="block w-full text-xs text-slate-400 mt-1"></label>
+                    <label class="text-xs text-slate-400">Interior 1 <input type="file" name="foto_interior_1" accept="image/*" class="block w-full text-xs text-slate-400 mt-1"></label>
+                    <label class="text-xs text-slate-400">Interior 2 <input type="file" name="foto_interior_2" accept="image/*" class="block w-full text-xs text-slate-400 mt-1"></label>
+                </div>
+            </div>
+
+            {% if vehiculo.fotos.all %}
+            <div class="mt-6">
+                <p class="text-xs font-semibold uppercase text-slate-400 mb-2">Historial de fotos</p>
+                <div class="flex gap-3 overflow-x-auto pb-2">
+                    {% for snap in vehiculo.fotos.all %}
+                        {% if snap.foto_frontal %}
+                        <img src="{{ snap.foto_frontal.url }}" class="h-20 w-28 object-cover rounded-lg border border-slate-800" title="{{ snap.fecha }}">
+                        {% endif %}
+                    {% endfor %}
+                </div>
+            </div>
+            {% endif %}
+
+            <div class="mt-8 flex justify-end gap-3">
+                <a href="{% url 'vehiculos:gestion_flota' %}" class="px-5 py-2.5 rounded-lg bg-slate-700/60 hover:bg-slate-700 text-slate-200 text-sm font-semibold transition">
+                    Cancelar
+                </a>
+                <button type="submit" class="px-5 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-lg shadow-emerald-900/40 transition">
+                    Guardar cambios
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

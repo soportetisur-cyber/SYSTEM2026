@@ -1,0 +1,164 @@
+{% extends 'base.html' %}
+
+{% block title %}{% if modo == 'editar' %}Editar Equipo{% else %}Dar de Alta Equipo{% endif %} - SYSTEM2026{% endblock %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto p-6">
+
+    <div class="mb-6 flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-100 tracking-tight">
+                {% if modo == 'editar' %}Editar Equipo{% else %}Dar de Alta Equipo{% endif %}
+            </h1>
+            {% if modo == 'editar' %}
+            <p class="text-sm text-slate-400 font-mono">{{ equipo.no_inventario }} — {{ equipo.equipo }}</p>
+            {% endif %}
+        </div>
+        {% if modo == 'editar' %}
+        <a href="{% url 'inventario:ficha_equipo' equipo.pk %}" class="text-sm text-slate-400 hover:text-slate-200">&larr; Volver a la ficha</a>
+        {% else %}
+        <a href="{% url 'inventario:lista_recursos' %}" class="text-sm text-slate-400 hover:text-slate-200">&larr; Inventario</a>
+        {% endif %}
+    </div>
+
+    <form method="post" class="space-y-6">
+        {% csrf_token %}
+
+        <!-- Datos generales -->
+        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-6">
+            <p class="text-xs font-bold uppercase text-slate-500 mb-4">Datos generales</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">No. Inventario</label>
+                    <input type="text" name="no_inventario" required value="{{ equipo.no_inventario|default:'' }}"
+                           class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Equipo Principal</label>
+                    <input type="text" name="equipo" required value="{{ equipo.equipo|default:'' }}"
+                           class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">No. de Serie</label>
+                    <input type="text" name="serie" required value="{{ equipo.serie|default:'' }}"
+                           class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Marca</label>
+                    <input type="text" name="marca" value="{{ equipo.marca|default:'' }}"
+                           class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Modelo</label>
+                    <input type="text" name="modelo" value="{{ equipo.modelo|default:'' }}"
+                           class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Subpartida</label>
+                    <input type="text" name="subpartida" value="{{ equipo.subpartida|default:'' }}"
+                           class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+            </div>
+
+            <p class="text-xs font-bold uppercase text-slate-500 mt-5 mb-3">Equipo secundario / componente (opcional)</p>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <input type="text" name="equipo_secundario" placeholder="Equipo secundario" value="{{ equipo.equipo_secundario|default:'' }}"
+                       class="rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <input type="text" name="marca_secundario" placeholder="Marca" value="{{ equipo.marca_secundario|default:'' }}"
+                       class="rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <input type="text" name="modelo_secundario" placeholder="Modelo" value="{{ equipo.modelo_secundario|default:'' }}"
+                       class="rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <input type="text" name="serie_secundario" placeholder="Serie" value="{{ equipo.serie_secundario|default:'' }}"
+                       class="rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+        </div>
+
+        <!-- Clasificación y estatus -->
+        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-6">
+            <p class="text-xs font-bold uppercase text-slate-500 mb-4">Clasificación y estatus</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Clasificación de Riesgo</label>
+                    <select name="clasificacion_riesgo" class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        {% for value, texto in clasificaciones %}
+                        <option value="{{ value }}" {% if equipo.clasificacion_riesgo == value %}selected{% endif %}>{{ texto }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Uso / Modalidad</label>
+                    <select name="uso" class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        {% for value, texto in usos %}
+                        <option value="{{ value }}" {% if equipo.uso == value %}selected{% endif %}>{{ texto }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Estatus</label>
+                    <select name="estatus" class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        {% for value, texto in estatus_opciones %}
+                        <option value="{{ value }}" {% if equipo.estatus == value %}selected{% endif %}>{{ texto }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Costo del Equipo</label>
+                    <input type="number" step="0.01" name="costo_equipo" value="{{ equipo.costo_equipo|default:'0' }}"
+                           class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Fecha de Entrega</label>
+                    <input type="date" name="fecha_entrega" value="{{ equipo.fecha_entrega|date:'Y-m-d'|default:'' }}"
+                           class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 [color-scheme:dark]">
+                </div>
+            </div>
+        </div>
+
+        <!-- Ubicación y proyecto -->
+        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-6">
+            <p class="text-xs font-bold uppercase text-slate-500 mb-4">Ubicación y proyecto</p>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <input type="text" name="empresa" placeholder="Empresa" value="{{ equipo.empresa|default:'HEALTHWORK' }}"
+                       class="rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <input type="text" name="cliente" placeholder="Cliente" required value="{{ equipo.cliente|default:'' }}"
+                       class="rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <input type="text" name="proyecto_activo" placeholder="Proyecto activo" required value="{{ equipo.proyecto_activo|default:'' }}"
+                       class="rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <input type="text" name="ubicacion" placeholder="Ubicación / Clínica" required value="{{ equipo.ubicacion|default:'' }}"
+                       class="rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 md:col-span-3">
+                <input type="text" name="municipio" placeholder="Municipio" value="{{ equipo.municipio|default:'' }}"
+                       class="rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <input type="text" name="estado" placeholder="Estado" value="{{ equipo.estado|default:'' }}"
+                       class="rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <input type="text" name="zona" placeholder="Zona" value="{{ equipo.zona|default:'' }}"
+                       class="rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+        </div>
+
+        <!-- Contrato y garantía -->
+        <div class="bg-slate-900/70 border border-slate-800 rounded-2xl p-6">
+            <p class="text-xs font-bold uppercase text-slate-500 mb-4">Contrato y garantía</p>
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <input type="text" name="area_solicitante" placeholder="Área solicitante" value="{{ equipo.area_solicitante|default:'' }}"
+                       class="rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <input type="text" name="contrato_numero" placeholder="No. de contrato" value="{{ equipo.contrato_numero|default:'' }}"
+                       class="rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <div>
+                    <label class="block text-[10px] text-slate-500 mb-1">Fecha de instalación</label>
+                    <input type="date" name="fecha_instalacion" value="{{ equipo.fecha_instalacion|date:'Y-m-d'|default:'' }}"
+                           class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 [color-scheme:dark]">
+                </div>
+                <div>
+                    <label class="block text-[10px] text-slate-500 mb-1">Garantía vence</label>
+                    <input type="date" name="garantia_vence" value="{{ equipo.garantia_vence|date:'Y-m-d'|default:'' }}"
+                           class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500 [color-scheme:dark]">
+                </div>
+            </div>
+        </div>
+
+        <button type="submit" class="w-full py-3 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold shadow-lg shadow-emerald-900/40 transition">
+            {% if modo == 'editar' %}Guardar Cambios{% else %}Dar de Alta{% endif %}
+        </button>
+    </form>
+</div>
+{% endblock %}

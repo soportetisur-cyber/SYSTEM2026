@@ -1,0 +1,201 @@
+{% extends 'base.html' %}
+
+{% block title %}Gestión de Flota - SYSTEM2026{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+
+    <div class="mb-6 flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-100 tracking-tight">Gestión de Flota</h1>
+            <p class="text-sm text-slate-400">{{ vehiculos|length }} vehículo(s) activo(s)</p>
+        </div>
+        <div class="flex items-center gap-2 flex-wrap">
+            <a href="{% url 'vehiculos:mis_solicitudes' %}"
+               class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold rounded-lg transition">
+                Solicitudes
+            </a>
+            {% if request.user.is_staff %}
+            <a href="{% url 'vehiculos:aprobar_solicitudes' %}"
+               class="px-4 py-2.5 bg-amber-600/20 hover:bg-amber-600/30 border border-amber-600/40 text-amber-400 text-sm font-semibold rounded-lg transition">
+                Aprobar Solicitudes
+            </a>
+            {% endif %}
+            <a href="{% url 'vehiculos:lista_incidencias' %}"
+               class="px-4 py-2.5 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 text-sm font-semibold rounded-lg transition">
+                Incidencias
+            </a>
+            <a href="{% url 'vehiculos:historial_registros' %}"
+               class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold rounded-lg transition">
+                Historial
+            </a>
+            <a href="{% url 'vehiculos:registrar_entrada' %}"
+               class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold rounded-lg transition">
+                Registrar Entrada
+            </a>
+            <a href="{% url 'vehiculos:registrar_salida' %}"
+               class="px-4 py-2.5 bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold rounded-lg transition">
+                Registrar Salida
+            </a>
+            <button onclick="document.getElementById('modal-agregar').classList.remove('hidden')"
+                    class="px-4 py-2.5 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold rounded-lg transition">
+                + Agregar Vehículo
+            </button>
+        </div>
+    </div>
+
+    <!-- Grid de tarjetas de vehiculos -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+        {% for vehiculo in vehiculos %}
+        <div class="bg-slate-900/70 backdrop-blur-xl border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+
+            <div class="h-40 bg-slate-800 flex items-center justify-center">
+                {% with foto=vehiculo.foto_actual %}
+                    {% if foto and foto.foto_frontal %}
+                        <img src="{{ foto.foto_frontal.url }}" alt="{{ vehiculo.placa }}" class="w-full h-full object-cover">
+                    {% else %}
+                        <i class="fa-solid fa-truck-pickup text-4xl text-slate-600"></i>
+                    {% endif %}
+                {% endwith %}
+            </div>
+
+            <div class="p-4">
+                <div class="flex items-center justify-between mb-1">
+                    <span class="font-bold text-slate-100 flex items-center gap-1.5">
+                        {{ vehiculo.placa }}
+                        {% if vehiculo.id in vehiculos_con_incidencia_grave %}
+                            <i class="fa-solid fa-triangle-exclamation text-red-400 text-xs" title="Tiene una incidencia grave sin resolver"></i>
+                        {% endif %}
+                    </span>
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase
+                                 {% if vehiculo.estado == 'DISPONIBLE' %} bg-emerald-500/10 text-emerald-400 border border-emerald-500/30
+                                 {% elif vehiculo.estado == 'EN_RUTA' %} bg-blue-500/10 text-blue-400 border border-blue-500/30
+                                 {% else %} bg-amber-500/10 text-amber-400 border border-amber-500/30 {% endif %}">
+                        {{ vehiculo.get_estado_display }}
+                    </span>
+                </div>
+                <p class="text-sm text-slate-400">{{ vehiculo.marca }} {{ vehiculo.modelo }} {{ vehiculo.anio|default:"" }}</p>
+                <p class="text-xs text-slate-500 mt-1">{{ vehiculo.get_tipo_display }} &middot; {{ vehiculo.odometro }} km</p>
+                <p class="text-xs text-slate-500">{{ vehiculo.empresa }}</p>
+
+                <div class="flex gap-2 mt-4">
+                    <a href="{% url 'vehiculos:editar_vehiculo' vehiculo.pk %}"
+                       class="flex-1 text-center px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg transition">
+                        Editar
+                    </a>
+                    <form method="post" action="{% url 'vehiculos:eliminar_vehiculo' vehiculo.pk %}"
+                          onsubmit="return confirm('¿Dar de baja el vehículo {{ vehiculo.placa }}?');" class="flex-1">
+                        {% csrf_token %}
+                        <button type="submit" class="w-full px-3 py-1.5 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 text-xs font-semibold rounded-lg transition">
+                            Dar de baja
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <p class="text-slate-500 col-span-full text-center py-10">No hay vehículos activos registrados.</p>
+        {% endfor %}
+    </div>
+
+    <!-- Vehiculos dados de baja (reactivar) -->
+    {% if vehiculos_baja %}
+    <div class="mt-10">
+        <h2 class="text-sm font-bold uppercase tracking-wide text-slate-500 mb-3">Vehículos dados de baja</h2>
+        <div class="bg-slate-900/50 border border-slate-800 rounded-xl divide-y divide-slate-800">
+            {% for vehiculo in vehiculos_baja %}
+            <form method="post" action="{% url 'vehiculos:reactivar_vehiculo' vehiculo.pk %}"
+                  class="flex items-center justify-between px-4 py-3">
+                {% csrf_token %}
+                <div>
+                    <span class="font-semibold text-slate-300">{{ vehiculo.placa }}</span>
+                    <span class="text-xs text-slate-500 ml-2">{{ vehiculo.marca }} {{ vehiculo.modelo }}</span>
+                </div>
+                <button type="submit" class="px-3 py-1.5 bg-emerald-600/20 hover:bg-emerald-600/30 border border-emerald-600/40 text-emerald-400 text-xs font-semibold rounded-lg transition">
+                    Reactivar
+                </button>
+            </form>
+            {% endfor %}
+        </div>
+    </div>
+    {% endif %}
+</div>
+
+<!-- ============ MODAL: AGREGAR VEHICULO ============ -->
+<div id="modal-agregar" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl shadow-2xl w-full max-w-lg my-8">
+        <form method="post" action="{% url 'vehiculos:agregar_vehiculo' %}" enctype="multipart/form-data">
+            {% csrf_token %}
+            <div class="px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+                <h3 class="text-lg font-bold text-slate-100">Agregar Vehículo</h3>
+                <button type="button" onclick="document.getElementById('modal-agregar').classList.add('hidden')" class="text-slate-500 hover:text-slate-300">✕</button>
+            </div>
+
+            <div class="px-6 py-5 space-y-4 max-h-[60vh] overflow-y-auto">
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Placa</label>
+                        <input type="text" name="placa" required class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Empresa</label>
+                        <input type="text" name="empresa" value="Centro Médico" class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Marca</label>
+                        <input type="text" name="marca" class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Modelo</label>
+                        <input type="text" name="modelo" class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Año</label>
+                        <input type="number" name="anio" class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Tipo</label>
+                        <select name="tipo" class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            {% for value, texto in tipos %}
+                                <option value="{{ value }}">{{ texto }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="col-span-2">
+                        <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Odómetro inicial</label>
+                        <input type="number" name="odometro" value="0" class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Notas</label>
+                    <textarea name="notas" rows="2" class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+                </div>
+
+                <div>
+                    <p class="text-xs font-semibold uppercase text-slate-400 mb-2">Fotos (opcional)</p>
+                    <div class="grid grid-cols-2 gap-2">
+                        <label class="text-xs text-slate-400">Frontal <input type="file" name="foto_frontal" accept="image/*" class="block w-full text-xs text-slate-400 mt-1"></label>
+                        <label class="text-xs text-slate-400">Trasera <input type="file" name="foto_trasera" accept="image/*" class="block w-full text-xs text-slate-400 mt-1"></label>
+                        <label class="text-xs text-slate-400">Lateral derecho <input type="file" name="foto_lateral_derecho" accept="image/*" class="block w-full text-xs text-slate-400 mt-1"></label>
+                        <label class="text-xs text-slate-400">Lateral izquierdo <input type="file" name="foto_lateral_izquierdo" accept="image/*" class="block w-full text-xs text-slate-400 mt-1"></label>
+                        <label class="text-xs text-slate-400">Interior 1 <input type="file" name="foto_interior_1" accept="image/*" class="block w-full text-xs text-slate-400 mt-1"></label>
+                        <label class="text-xs text-slate-400">Interior 2 <input type="file" name="foto_interior_2" accept="image/*" class="block w-full text-xs text-slate-400 mt-1"></label>
+                        <label class="text-xs text-slate-400">Interior 3 <input type="file" name="foto_interior_3" accept="image/*" class="block w-full text-xs text-slate-400 mt-1"></label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="px-6 py-4 border-t border-slate-800 flex justify-end gap-3">
+                <button type="button" onclick="document.getElementById('modal-agregar').classList.add('hidden')"
+                        class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold rounded-lg transition">
+                    Cancelar
+                </button>
+                <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold rounded-lg transition">
+                    Guardar
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

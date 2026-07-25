@@ -1,0 +1,29 @@
+# --- Core ---
+Django==5.2.16
+psycopg2-binary==2.9.10
+python-decouple==3.8          # gestión de variables de entorno (.env) - buena práctica ISO
+django-environ==0.11.2        # alternativa/complemento a decouple, opcional
+
+# --- API / arquitectura ---
+djangorestframework==3.15.2
+django-filter==24.3
+django-cors-headers==4.6.0
+
+# --- Trazabilidad / auditoría (clave para ISO 13485 en equipos médicos) ---
+django-simple-history==3.7.0  # historial de cambios en modelos (quién, cuándo, qué)
+
+# --- Utilidades ---
+Pillow==11.0.0                # manejo de imágenes (fotos de equipos, evidencias)
+django-import-export==4.1.1   # exportar/importar inventario (Excel/CSV)
+
+# --- Producción ---
+gunicorn==23.0.0
+whitenoise==6.8.2
+
+# --- Calidad de código / testing (buenas prácticas ISO 9001) ---
+pytest==8.3.4
+pytest-django==4.9.0
+factory-boy==3.3.1
+flake8==7.1.1
+black==24.10.0
+

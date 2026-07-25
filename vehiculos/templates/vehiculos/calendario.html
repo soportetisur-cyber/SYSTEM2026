@@ -1,0 +1,129 @@
+{% extends 'base.html' %}
+
+{% block title %}Calendario - SYSTEM2026{% endblock %}
+
+{% block content %}
+<div class="max-w-6xl mx-auto">
+
+    <div class="mb-6 flex items-center justify-between flex-wrap gap-3">
+        <div>
+            <h1 class="text-2xl font-bold text-slate-100 tracking-tight">Calendario</h1>
+            <p class="text-sm text-slate-400">Reservas aprobadas y registros de entrada/salida del mes.</p>
+        </div>
+        <div class="flex items-center gap-2">
+            <a href="?anio={{ mes_anterior.year }}&mes={{ mes_anterior.month }}"
+               class="w-9 h-9 flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg transition">
+                <i class="fa-solid fa-chevron-left"></i>
+            </a>
+            <span class="px-4 py-2 text-sm font-semibold text-slate-200 min-w-[10rem] text-center">
+                {{ nombre_mes }} {{ anio }}
+            </span>
+            <a href="?anio={{ mes_siguiente.year }}&mes={{ mes_siguiente.month }}"
+               class="w-9 h-9 flex items-center justify-center bg-slate-800 hover:bg-slate-700 text-slate-300 rounded-lg transition">
+                <i class="fa-solid fa-chevron-right"></i>
+            </a>
+        </div>
+    </div>
+
+    <!-- Leyenda -->
+    <div class="flex items-center gap-4 mb-3 text-xs text-slate-400">
+        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-amber-400"></span> Reserva aprobada</span>
+        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-blue-400"></span> Registro de viaje</span>
+    </div>
+
+    <!-- Grid del calendario -->
+    <div class="bg-slate-900/70 backdrop-blur-xl border border-slate-800 rounded-2xl overflow-hidden shadow-xl">
+        <div class="grid grid-cols-7 border-b border-slate-800">
+            {% for nombre_dia in dias_semana %}
+                <div class="px-2 py-2 text-center text-[11px] font-bold uppercase text-slate-500">{{ nombre_dia }}</div>
+            {% endfor %}
+        </div>
+
+        {% for semana in dias_calendario %}
+        <div class="grid grid-cols-7 {% if not forloop.last %}border-b border-slate-800{% endif %}">
+            {% for dia in semana %}
+            <a href="?anio={{ anio }}&mes={{ mes }}&dia={{ dia.fecha|date:'Y-m-d' }}"
+               class="min-h-[5.5rem] p-2 border-r border-slate-800 last:border-r-0 flex flex-col gap-1 transition
+                      {% if not dia.es_mes_actual %} bg-slate-950/40 {% else %} hover:bg-slate-800/40 {% endif %}
+                      {% if dia_seleccionado == dia.fecha %} ring-2 ring-inset ring-emerald-500/60 {% endif %}">
+                <span class="text-xs font-semibold
+                             {% if not dia.es_mes_actual %} text-slate-600
+                             {% elif dia.es_hoy %} text-emerald-400
+                             {% else %} text-slate-300 {% endif %}">
+                    {{ dia.fecha.day }}
+                </span>
+                <div class="flex flex-wrap gap-1">
+                    {% if dia.reservas %}
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30">
+                        {{ dia.reservas|length }} <i class="fa-solid fa-calendar-check ml-0.5"></i>
+                    </span>
+                    {% endif %}
+                    {% if dia.registros %}
+                    <span class="px-1.5 py-0.5 rounded text-[10px] font-bold bg-blue-500/10 text-blue-400 border border-blue-500/30">
+                        {{ dia.registros|length }} <i class="fa-solid fa-truck-pickup ml-0.5"></i>
+                    </span>
+                    {% endif %}
+                </div>
+            </a>
+            {% endfor %}
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Detalle del dia seleccionado -->
+    {% if dia_seleccionado %}
+    <div class="mt-6">
+        <h2 class="text-sm font-bold uppercase tracking-wide text-slate-400 mb-3">
+            Detalle del {{ dia_seleccionado|date:"d/m/Y" }}
+        </h2>
+
+        {% if not detalle_reservas and not detalle_registros %}
+        <p class="text-sm text-slate-500 bg-slate-900/50 border border-slate-800 rounded-xl px-4 py-6 text-center">
+            No hay reservas ni registros para este día.
+        </p>
+        {% endif %}
+
+        {% if detalle_reservas %}
+        <div class="mb-4">
+            <p class="text-xs font-semibold uppercase text-amber-400 mb-2">Reservas aprobadas</p>
+            <div class="bg-slate-900/70 border border-slate-800 rounded-xl divide-y divide-slate-800">
+                {% for reserva in detalle_reservas %}
+                <div class="px-4 py-3 flex items-center justify-between flex-wrap gap-2">
+                    <div>
+                        <span class="font-semibold text-slate-200">{{ reserva.solicitante.get_full_name|default:reserva.solicitante.username }}</span>
+                        <span class="text-xs text-slate-500 ml-2">&rarr; {{ reserva.destino }}</span>
+                    </div>
+                    <span class="text-xs text-slate-400">
+                        {% if reserva.vehiculo_asignado %}{{ reserva.vehiculo_asignado.placa }}{% else %}Sin vehículo asignado{% endif %}
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+
+        {% if detalle_registros %}
+        <div>
+            <p class="text-xs font-semibold uppercase text-blue-400 mb-2">Registros de viaje</p>
+            <div class="bg-slate-900/70 border border-slate-800 rounded-xl divide-y divide-slate-800">
+                {% for registro in detalle_registros %}
+                <div class="px-4 py-3 flex items-center justify-between flex-wrap gap-2">
+                    <div>
+                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase
+                                     {% if registro.tipo == 'SALIDA' %} bg-blue-500/10 text-blue-400 border border-blue-500/30
+                                     {% else %} bg-emerald-500/10 text-emerald-400 border border-emerald-500/30 {% endif %}">
+                            {{ registro.get_tipo_display }}
+                        </span>
+                        <span class="font-semibold text-slate-200 ml-2">{{ registro.vehiculo.placa }}</span>
+                        <span class="text-xs text-slate-500 ml-2">{{ registro.conductor.get_full_name|default:registro.conductor.username }}</span>
+                    </div>
+                    <span class="text-xs text-slate-500">{{ registro.fecha_hora|date:"H:i" }}</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,57 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="max-w-4xl mx-auto my-6 px-4">
+    <div class="border-b border-slate-850 pb-4 mb-6">
+        <span class="text-xs font-semibold uppercase tracking-wider text-emerald-400">Perfil Coordinador (Brito)</span>
+        <h1 class="text-2xl font-bold text-slate-100">Asignación Técnica de Reporte</h1>
+        <p class="text-sm text-slate-400 mt-1">Unidad: <span class="text-slate-200">{{ falla.unidad_medica }}</span> | Reportó: <span class="text-slate-200">{{ falla.registro|default:"Sara Acosta" }}</span></p>
+    </div>
+
+    <form method="POST" class="space-y-6">
+        {% csrf_token %}
+        
+        <div class="bg-slate-900 border border-slate-800 rounded-xl p-6 shadow-xl">
+            <h2 class="text-base font-bold text-slate-200 mb-1">Equipo de ingenieros (campo / móvil)</h2>
+            <p class="text-xs text-slate-500 mb-4">
+                {% if falla.ingeniero_principal %}
+                    Asignado actual: {{ falla.ingeniero_principal.get_full_name }}
+                {% else %}
+                    Sin ingenieros asignados.
+                {% endif %}
+            </p>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase mb-2">Principal</label>
+                    <select name="ingeniero_principal" required class="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-lg p-2.5 text-sm focus:border-emerald-500 outline-none">
+                        <option value="">Elegir principal...</option>
+                        {% for ing in ingenieros %}
+                            <option value="{{ ing.id }}" {% if falla.ingeniero_principal.id == ing.id %}selected{% endif %}>
+                                {{ ing.get_full_name|default:ing.username }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div>
+                    <label class="block text-xs font-bold text-slate-400 uppercase mb-2">Apoyo</label>
+                    <select name="ingeniero_apoyo" class="w-full bg-slate-950 border border-slate-800 text-slate-200 rounded-lg p-2.5 text-sm focus:border-emerald-500 outline-none">
+                        <option value="">Agregar apoyo...</option>
+                        {% for ing in ingenieros %}
+                            <option value="{{ ing.id }}" {% if falla.ingeniero_apoyo.id == ing.id %}selected{% endif %}>
+                                {{ ing.get_full_name|default:ing.username }}
+                            </option>
+                        {% endfor %}
+                    </select>
+                </div>
+            </div>
+
+            <div class="flex justify-end">
+                <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-sm rounded-lg transition flex items-center gap-1">
+                    👥 Guardar equipo
+                </button>
+            </div>
+        </div>
+    </form>
+</div>
+{% endblock %}

@@ -1,0 +1,27 @@
+# Entorno virtual
+.venv/
+venv/
+
+# Variables de entorno y secretos - NUNCA subir
+.env
+*.env
+
+# Base de datos local
+db.sqlite3
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+
+# Archivos subidos por usuarios (fotos, PDFs, documentos)
+media/
+
+# Django
+staticfiles/
+*.log
+
+# Editor / OS
+.vscode/
+.idea/
+Thumbs.db

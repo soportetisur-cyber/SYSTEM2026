@@ -1,0 +1,115 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="p-6 bg-slate-900 min-h-screen text-slate-100">
+    
+    <div class="flex justify-between items-center mb-6">
+        <div>
+            <p class="text-xs text-slate-400 font-semibold tracking-wider uppercase">MANTENIMIENTO Y FALLAS · REGISTRO</p>
+            <h1 class="text-3xl font-bold text-slate-100 tracking-tight mt-1">Registro de fallas y mantenimiento</h1>
+        </div>
+        <div class="flex items-center space-x-3">
+            <a href="{% url 'mantenimientos:exportar_fallas' %}" class="bg-slate-800 text-slate-200 border border-slate-700 hover:bg-slate-700 text-xs font-semibold px-4 py-2 rounded shadow-sm">
+                📥 Exportar CSV
+            </a>
+            <a href="{% url 'mantenimientos:nueva_falla' %}" class="bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold px-4 py-2 rounded shadow-sm flex items-center gap-1">
+                ➕ Nueva
+            </a>
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+        <div class="bg-slate-800/40 p-4 rounded-xl border border-slate-800 shadow-sm">
+            <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">TOTAL FALLAS</p>
+            <p class="text-3xl font-extrabold text-white mt-1">{{ total_fallas }}</p>
+        </div>
+        <div class="bg-slate-800/40 p-4 rounded-xl border border-slate-800 shadow-sm border-t-4 border-t-rose-500">
+            <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">CRÍTICAS (ALTA)</p>
+            <p class="text-3xl font-extrabold text-white mt-1">{{ reportadas }}</p>
+        </div>
+        <div class="bg-slate-800/40 p-4 rounded-xl border border-slate-800 shadow-sm border-t-4 border-t-amber-500">
+            <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">MEDIAS</p>
+            <p class="text-3xl font-extrabold text-white mt-1">{{ en_proceso }}</p>
+        </div>
+        <div class="bg-slate-800/40 p-4 rounded-xl border border-slate-800 shadow-sm border-t-4 border-t-emerald-500">
+            <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wider">BAJAS</p>
+            <p class="text-3xl font-extrabold text-white mt-1">{{ resueltas }}</p>
+        </div>
+    </div>
+
+    <form method="GET" action="{% url 'mantenimientos:lista_fallas' %}" class="bg-slate-800/40 p-4 rounded-xl border border-slate-800 mb-6 flex flex-col md:flex-row gap-4 items-center">
+        <div class="relative w-full md:w-1/3">
+            <input type="text" name="q" value="{{ query_q }}" placeholder="Buscar por Folio, Equipo o Serie..." class="w-full bg-slate-950 border border-slate-800 rounded-lg px-4 py-2 text-xs text-slate-200 focus:outline-none focus:border-emerald-500">
+        </div>
+        <select name="proyecto" onchange="this.form.submit()" class="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-400 w-full md:w-48">
+            <option value="">Todos los proyectos</option>
+            {% for val, label in proyectos %}
+                <option value="{{ val }}" {% if query_proyecto == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        <select name="urgencia" onchange="this.form.submit()" class="bg-slate-950 border border-slate-800 rounded-lg px-3 py-2 text-xs text-slate-400 w-full md:w-48">
+            <option value="">Todas las urgencias</option>
+            {% for val, label in urgencias %}
+                <option value="{{ val }}" {% if query_urgencia == val %}selected{% endif %}>{{ label }}</option>
+            {% endfor %}
+        </select>
+        {% if query_q or query_proyecto or query_urgencia %}
+            <a href="{% url 'mantenimientos:lista_fallas' %}" class="text-xs text-rose-400 hover:underline">❌ Limpiar Filtros</a>
+        {% endif %}
+    </form>
+
+    <div class="bg-slate-900/50 rounded-xl border border-slate-800 p-4 space-y-4">
+        {% for reporte in reportes %}
+        <div class="bg-slate-800/40 border border-slate-800/80 rounded-xl p-4 flex flex-col md:flex-row justify-between items-start md:items-center gap-4 hover:border-slate-700 transition shadow-sm">
+            <div class="flex items-start space-x-4">
+                <div class="p-3 bg-slate-950 border border-slate-800 text-slate-400 rounded-lg text-xl">⚠️</div>
+                <div>
+                    <div class="flex items-center space-x-2 flex-wrap gap-y-1">
+                        <span class="font-mono text-xs font-bold text-emerald-400 bg-emerald-950/40 border border-emerald-900 px-2 py-0.5 rounded">{{ reporte.num_falla }}</span>
+                        <span class="px-2 py-0.5 rounded text-[10px] font-bold {% if reporte.urgencia == 'ALTA' %} bg-red-950 text-red-400 border border-red-900 {% elif reporte.urgencia == 'MEDIA' %} bg-amber-950 text-amber-400 border border-amber-900 {% else %} bg-slate-800 text-slate-300 border border-slate-700 {% endif %}">{{ reporte.get_urgencia_display }}</span>
+                        <span class="text-[10px] text-slate-400 bg-slate-950 px-2 py-0.5 rounded border border-slate-800">📅 {{ reporte.fecha }}</span>
+                    </div>
+                    <h2 class="text-base font-bold text-slate-200 mt-2 uppercase tracking-tight">{{ reporte.equipo }}</h2>
+                    <p class="text-xs text-slate-500 font-mono">NS: {{ reporte.num_serie }}</p>
+                    <p class="text-xs text-slate-400 mt-1">🏥 {{ reporte.unidad_medica }} · <span class="text-emerald-500">{{ reporte.get_proyecto_display }}</span></p>
+                </div>
+            </div>
+            
+            <div class="flex items-center space-x-2">
+                <a href="{% url 'mantenimientos:detalle_falla' reporte.pk %}" class="bg-slate-800 border border-slate-700 hover:bg-slate-700 text-slate-200 text-xs px-3 py-1.5 rounded transition">👁️ Ver</a>
+                <button onclick="abrirModalEliminar('{{ reporte.pk }}', '{{ reporte.num_falla }}')" class="bg-rose-950/20 border border-rose-900/50 hover:bg-rose-900/60 text-rose-400 p-1.5 rounded transition">🗑️</button>
+            </div>
+        </div>
+        {% empty %}
+        <div class="text-center p-10 text-slate-500 border border-dashed border-slate-800 rounded-xl">No se encontraron reportes.</div>
+        {% endfor %}
+    </div>
+</div>
+
+<div id="modal-eliminar" class="hidden fixed inset-0 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 z-50">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-sm w-full p-6 shadow-2xl">
+        <h3 class="text-lg font-bold text-slate-200">¿Eliminar reporte?</h3>
+        <p class="text-xs text-slate-400 mt-2">Esta acción borrará el folio <span id="modal-folio" class="text-rose-400 font-bold font-mono"></span> de forma permanente y auditará el movimiento.</p>
+        <form id="form-eliminar" method="POST" action="" class="mt-6 flex justify-end space-x-3">
+            {% csrf_token %}
+            <button type="button" onclick="cerrarModalEliminar()" class="bg-slate-800 text-slate-300 text-xs px-4 py-2 rounded-lg hover:bg-slate-700 transition">Cancelar</button>
+            <button type="submit" class="bg-rose-600 text-white text-xs px-4 py-2 rounded-lg hover:bg-rose-500 font-bold transition">Confirmar Eliminación</button>
+        </form>
+    </div>
+</div>
+
+<script>
+function abrirModalEliminar(pk, folio) {
+    const modal = document.getElementById('modal-eliminar');
+    const form = document.getElementById('form-eliminar');
+    const txtFolio = document.getElementById('modal-folio');
+    
+    form.action = `/mantenimientos/eliminar/${pk}/`;
+    txtFolio.textContent = folio;
+    modal.classList.remove('hidden');
+}
+function cerrarModalEliminar() {
+    document.getElementById('modal-eliminar').classList.add('hidden');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,29 @@
+{% extends 'base.html' %}
+
+{% block content %}
+<div class="p-8 bg-slate-950 min-h-screen text-slate-100">
+    <div class="max-w-4xl mx-auto bg-slate-900 border border-slate-800 p-6 rounded-xl shadow-2xl">
+        <h1 class="text-2xl font-bold text-emerald-400 mb-2">Panel de Ingenieros</h1>
+        <p class="text-sm text-slate-400 mb-6">Usuario activo: <strong>{{ request.user.username }}</strong></p>
+        
+        <div class="space-y-4">
+            {% for falla in fallas %}
+                <div class="p-4 bg-slate-950 border border-slate-800 rounded-lg flex justify-between items-center">
+                    <div>
+                        <span class="text-xs text-slate-500 font-mono">Folio: F-2026-{{ falla.id }}</span>
+                        <h3 class="text-base font-semibold text-slate-200">{{ falla.unidad_medica }}</h3>
+                        <p class="text-xs text-amber-400">Problema: {{ falla.problema_reportado }}</p>
+                    </div>
+                    <a href="{% url 'mantenimientos:ejecutar_servicio' falla.id %}" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 font-bold text-xs text-white rounded transition">
+                        Atender
+                    </a>
+                </div>
+            {% empty %}
+                <div class="p-8 bg-slate-950 border border-slate-850 rounded-lg text-center text-slate-500 text-sm">
+                    Sin servicios asignados actualmente.
+                </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

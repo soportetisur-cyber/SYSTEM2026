@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block title %}Mantenimiento Preventivo - SYSTEM2026{% endblock %}
+
+{% block content %}
+<div class="max-w-5xl mx-auto">
+
+    <div class="mb-6">
+        <h1 class="text-2xl font-bold text-slate-100 tracking-tight">Mantenimiento Preventivo</h1>
+        <p class="text-sm text-slate-400">Programa desde el admin de Django (Mantenimientos → Preventivos programados). Aquí solo se da seguimiento.</p>
+    </div>
+
+    <!-- VENCIDOS -->
+    <div class="mb-8">
+        <h2 class="text-sm font-bold uppercase tracking-wide text-red-400 mb-3">
+            Vencidos ({{ vencidos|length }})
+        </h2>
+        <div class="space-y-2">
+            {% for p in vencidos %}
+            <div class="flex items-center justify-between bg-red-500/5 border border-red-500/20 rounded-xl px-4 py-3">
+                <div>
+                    <p class="text-sm font-semibold text-slate-100">{{ p.equipo }}</p>
+                    <p class="text-xs text-slate-500">{{ p.get_frecuencia_display }} &middot; venció el {{ p.proxima_fecha }} &middot; {{ p.ingeniero_asignado|default:"sin asignar" }}</p>
+                </div>
+                <form method="post" action="{% url 'mantenimientos:marcar_preventivo_realizado' p.pk %}" onsubmit="return confirm('¿Marcar este preventivo como realizado hoy?');">
+                    {% csrf_token %}
+                    <button type="submit" class="px-3 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition">
+                        Marcar realizado
+                    </button>
+                </form>
+            </div>
+            {% empty %}
+            <p class="text-slate-600 text-sm">Sin preventivos vencidos. 🎉</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- PROXIMOS 30 DIAS -->
+    <div class="mb-8">
+        <h2 class="text-sm font-bold uppercase tracking-wide text-amber-400 mb-3">
+            Próximos 30 días ({{ proximos|length }})
+        </h2>
+        <div class="space-y-2">
+            {% for p in proximos %}
+            <div class="flex items-center justify-between bg-amber-500/5 border border-amber-500/20 rounded-xl px-4 py-3">
+                <div>
+                    <p class="text-sm font-semibold text-slate-100">{{ p.equipo }}</p>
+                    <p class="text-xs text-slate-500">{{ p.get_frecuencia_display }} &middot; programado {{ p.proxima_fecha }} &middot; {{ p.ingeniero_asignado|default:"sin asignar" }}</p>
+                </div>
+                <form method="post" action="{% url 'mantenimientos:marcar_preventivo_realizado' p.pk %}" onsubmit="return confirm('¿Marcar este preventivo como realizado hoy?');">
+                    {% csrf_token %}
+                    <button type="submit" class="px-3 py-1.5 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg transition">
+                        Marcar realizado
+                    </button>
+                </form>
+            </div>
+            {% empty %}
+            <p class="text-slate-600 text-sm">Nada programado en los próximos 30 días.</p>
+            {% endfor %}
+        </div>
+    </div>
+
+    <!-- RESTO -->
+    <div>
+        <h2 class="text-sm font-bold uppercase tracking-wide text-slate-500 mb-3">
+            Programados más adelante ({{ resto|length }})
+        </h2>
+        <div class="space-y-2">
+            {% for p in resto %}
+            <div class="flex items-center justify-between bg-slate-900/50 border border-slate-800 rounded-xl px-4 py-3">
+                <div>
+                    <p class="text-sm text-slate-300">{{ p.equipo }}</p>
+                    <p class="text-xs text-slate-600">{{ p.get_frecuencia_display }} &middot; {{ p.proxima_fecha }}</p>
+                </div>
+            </div>
+            {% empty %}
+            <p class="text-slate-600 text-sm">—</p>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,97 @@
+{% extends 'base.html' %}
+
+{% block title %}Registrar Salida - SYSTEM2026{% endblock %}
+
+{% block content %}
+<div class="max-w-xl mx-auto">
+
+    <div class="mb-6 flex items-center justify-between">
+        <h1 class="text-2xl font-bold text-slate-100 tracking-tight">Registrar Salida</h1>
+        <a href="{% url 'vehiculos:gestion_flota' %}" class="text-sm text-slate-400 hover:text-slate-200">&larr; Flota</a>
+    </div>
+
+    {% if salida_abierta %}
+        <div class="mb-5 rounded-lg px-4 py-3 text-sm border bg-amber-500/10 border-amber-500/30 text-amber-300">
+            Ya tienes una salida abierta con el vehículo <strong>{{ salida_abierta.vehiculo.placa }}</strong>.
+            Debes registrar la entrada antes de abrir una nueva salida.
+        </div>
+    {% elif reserva_activa %}
+        <div class="mb-5 rounded-lg px-4 py-3 text-sm border bg-blue-500/10 border-blue-500/30 text-blue-300">
+            Tienes una reserva aprobada para el {{ reserva_activa.fecha_uso }}
+            ({{ reserva_activa.vehiculo_asignado }}) — el formulario ya viene precargado con esos datos.
+        </div>
+    {% endif %}
+
+    <div class="bg-slate-900/70 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-2xl">
+        <form method="post" enctype="multipart/form-data" class="p-6 sm:p-8 space-y-4">
+            {% csrf_token %}
+            {% if reserva_activa %}<input type="hidden" name="reserva_id" value="{{ reserva_activa.id }}">{% endif %}
+
+            <div>
+                <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Vehículo</label>
+                <select name="vehiculo_id" required {% if salida_abierta %}disabled{% endif %}
+                        class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <option value="" disabled {% if not reserva_activa %}selected{% endif %}>Selecciona un vehículo disponible</option>
+                    {% for v in vehiculos %}
+                        <option value="{{ v.id }}" {% if reserva_activa.vehiculo_asignado_id == v.id %}selected{% endif %}>{{ v.placa }} — {{ v.marca }} {{ v.modelo }} (odóm. {{ v.odometro }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            {% if es_staff %}
+            <div>
+                <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Conductor</label>
+                <select name="conductor_id"
+                        class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <option value="">Yo mismo ({{ request.user.username }})</option>
+                    {% for c in conductores %}
+                        <option value="{{ c.id }}">{{ c.get_full_name|default:c.username }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+
+            <div class="grid grid-cols-2 gap-4">
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Destino</label>
+                    <input type="text" name="destino" value="{{ reserva_activa.destino|default:'' }}" class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Odómetro de salida</label>
+                    <input type="number" name="odometro" required class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Motivo</label>
+                <input type="text" name="motivo" value="{{ reserva_activa.motivo|default:'' }}" class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Pasajeros (opcional)</label>
+                <input type="text" name="pasajeros" placeholder="Nombres separados por coma" class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Descripción de carga (opcional)</label>
+                <textarea name="descripcion_carga" rows="2" class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Notas</label>
+                <textarea name="notas" rows="2" class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-emerald-500"></textarea>
+            </div>
+
+            <div>
+                <label class="block text-xs font-semibold uppercase text-slate-400 mb-1">Fotos de evidencia (opcional, puedes seleccionar varias)</label>
+                <input type="file" name="fotos" multiple accept="image/*" class="block w-full text-xs text-slate-400">
+            </div>
+
+            <button type="submit" {% if salida_abierta %}disabled{% endif %}
+                    class="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 disabled:cursor-not-allowed text-white text-sm font-semibold shadow-lg shadow-emerald-900/40 transition">
+                Registrar Salida
+            </button>
+        </form>
+    </div>
+</div>
+{% endblock %}

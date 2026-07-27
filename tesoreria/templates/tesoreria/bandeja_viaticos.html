@@ -3,111 +3,194 @@
 {% block title %}Tesorería - Viáticos - SYSTEM2026{% endblock %}
 
 {% block content %}
-<div class="max-w-4xl mx-auto">
+<div class="max-w-6xl mx-auto">
 
     <div class="mb-6">
-        <h1 class="text-2xl font-bold text-slate-100 tracking-tight">Tesorería · Viáticos</h1>
-        <p class="text-sm text-slate-400">Solicitudes generadas automáticamente desde comisiones con hospedaje.</p>
+        <p class="text-xs text-emerald-400 font-semibold tracking-wider uppercase">Tesorería</p>
+        <h1 class="text-2xl font-bold text-slate-100 tracking-tight">Tablero de Tesorería</h1>
     </div>
 
-    <!-- ============ PENDIENTES ============ -->
-    <h2 class="text-sm font-bold uppercase tracking-wide text-amber-400 mb-3">
-        Pendientes ({{ pendientes|length }})
-    </h2>
-    <div class="space-y-4 mb-10">
-        {% for s in pendientes %}
-        <div class="bg-slate-900/70 backdrop-blur-xl border border-slate-800 rounded-2xl shadow-xl p-5">
-            <div class="flex items-start justify-between mb-3">
+    <!-- ============ KPIs ============ -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-6">
+        <div class="bg-slate-900/70 border-t-2 border-emerald-500 border-x border-b border-slate-800 rounded-xl p-4">
+            <p class="text-xs font-semibold uppercase text-slate-500">Por pagar hoy</p>
+            <p class="text-2xl font-bold text-emerald-400 mt-1">${{ por_pagar_hoy }}</p>
+            <p class="text-xs text-slate-500 mt-1">pendiente del día</p>
+        </div>
+        <div class="bg-slate-900/70 border-t-2 border-amber-500 border-x border-b border-slate-800 rounded-xl p-4">
+            <p class="text-xs font-semibold uppercase text-slate-500">Por aprobar</p>
+            <p class="text-2xl font-bold text-amber-400 mt-1">{{ por_aprobar }}</p>
+            <a href="?tab=pagos" class="text-xs text-slate-500 hover:text-slate-300 mt-1 inline-block">ver en Pagos ›</a>
+        </div>
+        <div class="bg-slate-900/70 border-t-2 border-blue-500 border-x border-b border-slate-800 rounded-xl p-4">
+            <p class="text-xs font-semibold uppercase text-slate-500">Programado</p>
+            <p class="text-2xl font-bold text-blue-400 mt-1">${{ programado_futuro }}</p>
+            <p class="text-xs text-slate-500 mt-1">futuro</p>
+        </div>
+        <div class="bg-slate-900/70 border-t-2 border-slate-500 border-x border-b border-slate-800 rounded-xl p-4">
+            <p class="text-xs font-semibold uppercase text-slate-500">Pagado del mes</p>
+            <p class="text-2xl font-bold text-slate-200 mt-1">${{ pagado_del_mes }}</p>
+            <p class="text-xs text-slate-500 mt-1">este mes</p>
+        </div>
+    </div>
+
+    <!-- ============ TABS ============ -->
+    <div class="flex items-center gap-2 mb-5">
+        <a href="?tab=pagos" class="px-4 py-2 rounded-full text-sm font-semibold transition
+                                    {% if tab == 'pagos' %} bg-emerald-600 text-white {% else %} bg-slate-800 text-slate-300 hover:bg-slate-700 {% endif %}">
+            Pagos
+        </a>
+        <a href="?tab=historial" class="px-4 py-2 rounded-full text-sm font-semibold transition
+                                        {% if tab == 'historial' %} bg-emerald-600 text-white {% else %} bg-slate-800 text-slate-300 hover:bg-slate-700 {% endif %}">
+            Historial
+        </a>
+    </div>
+
+    <!-- ============ FILTROS ============ -->
+    <form method="get" class="flex flex-wrap items-center gap-2 mb-5">
+        <input type="hidden" name="tab" value="{{ tab }}">
+        <input type="text" name="q" value="{{ busqueda }}" placeholder="Buscar comisionado / solicitante..."
+               class="flex-1 min-w-[200px] rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+
+        <select name="proyecto" onchange="this.form.submit()"
+                class="rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            <option value="">Todos los proyectos</option>
+            {% for u in unidades_medicas %}
+                <option value="{{ u.id }}" {% if proyecto_id == u.id|stringformat:"s" %}selected{% endif %}>{{ u.nombre }}</option>
+            {% endfor %}
+        </select>
+
+        <input type="date" name="dia" value="{{ dia_exacto }}" onchange="this.form.submit()"
+               class="rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500 [color-scheme:dark]">
+
+        <button type="submit" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-sm font-semibold rounded-lg transition">
+            Buscar
+        </button>
+
+        {% if tab == 'historial' %}
+        <div class="flex items-center gap-1.5 ml-auto">
+            <a href="?tab=historial&estado=todos&q={{ busqueda }}&proyecto={{ proyecto_id }}&dia={{ dia_exacto }}"
+               class="px-3 py-1.5 rounded-full text-xs font-semibold border transition {% if pill == 'todos' %} bg-emerald-600/20 border-emerald-500/50 text-emerald-400 {% else %} border-slate-700 text-slate-400 hover:text-slate-200 {% endif %}">Todos</a>
+            <a href="?tab=historial&estado=sin_pago&q={{ busqueda }}&proyecto={{ proyecto_id }}&dia={{ dia_exacto }}"
+               class="px-3 py-1.5 rounded-full text-xs font-semibold border transition {% if pill == 'sin_pago' %} bg-emerald-600/20 border-emerald-500/50 text-emerald-400 {% else %} border-slate-700 text-slate-400 hover:text-slate-200 {% endif %}">Sin pago</a>
+            <a href="?tab=historial&estado=tramitado&q={{ busqueda }}&proyecto={{ proyecto_id }}&dia={{ dia_exacto }}"
+               class="px-3 py-1.5 rounded-full text-xs font-semibold border transition {% if pill == 'tramitado' %} bg-emerald-600/20 border-emerald-500/50 text-emerald-400 {% else %} border-slate-700 text-slate-400 hover:text-slate-200 {% endif %}">Tramitado</a>
+            <a href="?tab=historial&estado=completado&q={{ busqueda }}&proyecto={{ proyecto_id }}&dia={{ dia_exacto }}"
+               class="px-3 py-1.5 rounded-full text-xs font-semibold border transition {% if pill == 'completado' %} bg-emerald-600/20 border-emerald-500/50 text-emerald-400 {% else %} border-slate-700 text-slate-400 hover:text-slate-200 {% endif %}">Completado</a>
+        </div>
+        {% endif %}
+    </form>
+
+    {% if messages %}
+    <div class="mb-5 space-y-2">
+        {% for message in messages %}
+        <div class="rounded-lg px-4 py-3 text-sm border
+                    {% if message.tags == 'success' %} bg-emerald-500/10 border-emerald-500/30 text-emerald-400
+                    {% else %} bg-red-500/10 border-red-500/30 text-red-400 {% endif %}">
+            {{ message }}
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- ============ LISTA ============ -->
+    <div class="space-y-3">
+        {% for s in solicitudes %}
+        <div class="bg-slate-900/70 border border-slate-800 rounded-xl p-4">
+            <div class="flex items-start justify-between flex-wrap gap-2 mb-2">
                 <div>
-                    <p class="font-semibold text-slate-100">{{ s.unidad_medica_nombre }}</p>
+                    <p class="font-semibold text-slate-200">{{ s.unidad_medica_nombre }}</p>
                     <p class="text-xs text-slate-500">
-                        {{ s.fecha_inicio|date:"d/m/Y" }} al {{ s.fecha_fin|date:"d/m/Y" }} &middot;
-                        Solicitado por {{ s.comision.creado_por.get_full_name|default:s.comision.creado_por.username }}
+                        {{ s.comision.creado_por.get_full_name|default:s.comision.creado_por.username }}
+                        · {{ s.fecha_inicio|date:"d/m/Y" }} — {{ s.fecha_fin|date:"d/m/Y" }}
                     </p>
+                    {% if s.hotel_nombre %}
+                    <p class="text-[11px] text-slate-500 mt-0.5">
+                        <i class="fa-solid fa-hotel"></i> {{ s.hotel_nombre }}
+                        {% if s.folio_reservacion %} · Folio {{ s.folio_reservacion }}{% endif %}
+                        {% if s.fecha_checkin and s.fecha_checkout %}
+                            · {{ s.fecha_checkin|date:"d/m" }}–{{ s.fecha_checkout|date:"d/m" }}
+                        {% endif %}
+                    </p>
+                    {% endif %}
+                    {% if s.estatus == 'PROGRAMADO' %}
+                    <p class="text-[11px] text-blue-400 mt-0.5"><i class="fa-solid fa-calendar-check"></i> Pago programado: {{ s.fecha_pago_programada|date:"d/m/Y" }}</p>
+                    {% endif %}
+                    {% if s.estatus == 'PAGADO' and s.comprobante_pago %}
+                    <p class="text-[11px] text-emerald-400 mt-0.5">
+                        <i class="fa-solid fa-file-invoice"></i>
+                        <a href="{{ s.comprobante_pago.url }}" target="_blank" class="hover:underline">Ver comprobante</a>
+                        · pagado {{ s.fecha_pago_real|date:"d/m/Y" }}
+                    </p>
+                    {% endif %}
+                    {% if s.estatus == 'RECHAZADO' and s.comentario %}
+                    <p class="text-[11px] text-red-400 mt-0.5">{{ s.comentario }}</p>
+                    {% endif %}
                 </div>
-                <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase bg-amber-500/10 text-amber-400 border border-amber-500/30">
-                    Pendiente
-                </span>
+                <div class="text-right">
+                    <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase
+                                {% if s.estatus == 'PAGADO' %} bg-emerald-500/10 text-emerald-400 border border-emerald-500/30
+                                {% elif s.estatus == 'PROGRAMADO' %} bg-blue-500/10 text-blue-400 border border-blue-500/30
+                                {% elif s.estatus == 'APROBADO' %} bg-slate-700 text-slate-300 border border-slate-600
+                                {% elif s.estatus == 'RECHAZADO' %} bg-red-500/10 text-red-400 border border-red-500/30
+                                {% else %} bg-amber-500/10 text-amber-400 border border-amber-500/30 {% endif %}">
+                        {{ s.get_estatus_display }}
+                    </span>
+                    {% if s.monto_aprobado %}<p class="text-sm text-slate-300 mt-1">${{ s.monto_aprobado }}</p>{% endif %}
+                </div>
             </div>
 
-            <p class="text-xs text-slate-400 mb-4">{{ s.comision.motivo_servicio|truncatechars:100 }}</p>
-
-            <form method="post" class="flex flex-col sm:flex-row gap-3 items-start sm:items-end">
+            {% if s.estatus == 'PENDIENTE' %}
+            <form method="post" class="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-3 border-t border-slate-800 mt-2">
                 {% csrf_token %}
                 <input type="hidden" name="solicitud_id" value="{{ s.id }}">
-
-                <div class="flex-1 w-full">
-                    <label class="block text-[10px] font-semibold uppercase text-slate-500 mb-1">Monto a aprobar (MXN)</label>
-                    <input type="number" step="0.01" name="monto_aprobado" placeholder="0.00"
-                           class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                <input type="number" step="0.01" name="monto_aprobado" placeholder="Monto a aprobar (MXN)" required
+                       class="rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2">
+                <input type="text" name="hotel_nombre" placeholder="Nombre del hotel"
+                       class="rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2">
+                <input type="text" name="folio_reservacion" placeholder="Folio de reservación"
+                       class="rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2">
+                <div class="grid grid-cols-2 gap-2">
+                    <input type="date" name="fecha_checkin" class="rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2 [color-scheme:dark]">
+                    <input type="date" name="fecha_checkout" class="rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2 [color-scheme:dark]">
                 </div>
-                <div class="flex-1 w-full">
-                    <label class="block text-[10px] font-semibold uppercase text-slate-500 mb-1">Comentario (si rechazas)</label>
-                    <input type="text" name="comentario" placeholder="Opcional"
-                           class="w-full rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2 focus:outline-none focus:ring-2 focus:ring-emerald-500">
-                </div>
-
-                <div class="flex gap-2">
-                    <button type="submit" name="accion" value="aprobar"
-                            class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold rounded-lg transition">
+                <textarea name="detalles_hospedaje" placeholder="Detalles adicionales de hospedaje (opcional)" rows="2"
+                          class="sm:col-span-2 rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2"></textarea>
+                <div class="sm:col-span-2 flex gap-2">
+                    <button type="submit" name="accion" value="aprobar" class="flex-1 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold rounded-lg transition">
                         Aprobar
                     </button>
-                    <button type="submit" name="accion" value="rechazar"
-                            class="px-4 py-2 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 text-xs font-semibold rounded-lg transition">
+                    <button type="submit" name="accion" value="rechazar" onclick="return confirm('¿Rechazar esta solicitud?');"
+                            class="px-4 py-2 bg-red-500/10 hover:bg-red-500/20 border border-red-500/30 text-red-400 text-sm font-semibold rounded-lg transition">
                         Rechazar
                     </button>
                 </div>
             </form>
+            {% elif s.estatus == 'APROBADO' %}
+            <form method="post" class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-800 mt-2">
+                {% csrf_token %}
+                <input type="hidden" name="solicitud_id" value="{{ s.id }}">
+                <input type="date" name="fecha_pago_programada" required
+                       class="rounded-lg bg-slate-800/60 border border-slate-700 text-slate-100 text-sm px-3 py-2 [color-scheme:dark]">
+                <button type="submit" name="accion" value="programar" class="px-4 py-2 bg-blue-600 hover:bg-blue-500 text-white text-sm font-semibold rounded-lg transition">
+                    Programar pago
+                </button>
+            </form>
+            {% elif s.estatus == 'PROGRAMADO' %}
+            <form method="post" enctype="multipart/form-data" class="flex flex-wrap items-center gap-2 pt-3 border-t border-slate-800 mt-2">
+                {% csrf_token %}
+                <input type="hidden" name="solicitud_id" value="{{ s.id }}">
+                <input type="file" name="comprobante_pago" required
+                       class="text-xs text-slate-400 file:mr-2 file:py-2 file:px-3 file:rounded-lg file:border-0 file:bg-slate-800 file:text-slate-200 file:text-xs file:font-semibold hover:file:bg-slate-700">
+                <button type="submit" name="accion" value="subir_comprobante" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-semibold rounded-lg transition">
+                    Subir comprobante y marcar pagado
+                </button>
+            </form>
+            {% endif %}
         </div>
         {% empty %}
-        <p class="text-slate-500 text-center py-8">No hay solicitudes de viáticos pendientes.</p>
+        <p class="text-center text-slate-500 py-10">Sin resultados.</p>
         {% endfor %}
-    </div>
-
-    <!-- ============ EN PROCESO / HISTORICO RECIENTE ============ -->
-    <h2 class="text-sm font-bold uppercase tracking-wide text-slate-500 mb-3">Recientes</h2>
-    <div class="bg-slate-900/70 border border-slate-800 rounded-2xl overflow-hidden">
-        <table class="w-full text-sm text-left">
-            <thead class="bg-slate-950 text-slate-400 text-xs uppercase tracking-wide">
-                <tr>
-                    <th class="p-3">Unidad</th>
-                    <th class="p-3">Fechas</th>
-                    <th class="p-3">Estatus</th>
-                    <th class="p-3 text-right">Monto</th>
-                    <th class="p-3"></th>
-                </tr>
-            </thead>
-            <tbody class="divide-y divide-slate-800">
-                {% for s in en_proceso %}
-                <tr>
-                    <td class="p-3 text-slate-300">{{ s.unidad_medica_nombre }}</td>
-                    <td class="p-3 text-slate-500">{{ s.fecha_inicio|date:"d/m/Y" }} — {{ s.fecha_fin|date:"d/m/Y" }}</td>
-                    <td class="p-3">
-                        <span class="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase
-                                    {% if s.estatus == 'PAGADO' %} bg-emerald-500/10 text-emerald-400 border border-emerald-500/30
-                                    {% elif s.estatus == 'APROBADO' %} bg-blue-500/10 text-blue-400 border border-blue-500/30
-                                    {% else %} bg-red-500/10 text-red-400 border border-red-500/30 {% endif %}">
-                            {{ s.get_estatus_display }}
-                        </span>
-                    </td>
-                    <td class="p-3 text-right text-slate-300">{% if s.monto_aprobado %}${{ s.monto_aprobado }}{% else %}—{% endif %}</td>
-                    <td class="p-3">
-                        {% if s.estatus == 'APROBADO' %}
-                        <form method="post">
-                            {% csrf_token %}
-                            <input type="hidden" name="solicitud_id" value="{{ s.id }}">
-                            <button type="submit" name="accion" value="pagar" class="text-emerald-400 hover:text-emerald-300 text-xs font-semibold">
-                                Marcar pagado
-                            </button>
-                        </form>
-                        {% endif %}
-                    </td>
-                </tr>
-                {% empty %}
-                <tr><td colspan="5" class="p-6 text-center text-slate-600">Sin movimientos todavía.</td></tr>
-                {% endfor %}
-            </tbody>
-        </table>
     </div>
 </div>
 {% endblock %}

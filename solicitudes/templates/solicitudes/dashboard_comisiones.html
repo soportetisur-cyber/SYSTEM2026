@@ -150,6 +150,11 @@
                             {% if c.vehiculo %}<span><i class="fa-solid fa-truck-pickup"></i> {{ c.vehiculo.placa }}</span>{% endif %}
                             {% if c.requiere_hospedaje %}<span class="text-blue-400"><i class="fa-solid fa-bed"></i> Hospedaje</span>{% endif %}
                             <span><i class="fa-solid fa-route"></i> {{ c.get_transporte_display }}</span>
+                            {% if c.viaticos_calculados %}
+                            <span class="bg-emerald-500/20 text-emerald-400 px-1.5 py-0.5 rounded border border-emerald-500/30">
+                                <i class="fa-solid fa-utensils"></i> Viáticos reales: ${{ c.viaticos_calculados }}
+                            </span>
+                            {% endif %}
                         </div>
                         {% if c.estatus == 'RECHAZADA' and c.comentario_autorizacion %}
                         <p class="text-xs text-red-400 mt-2">Motivo de rechazo: {{ c.comentario_autorizacion }}</p>

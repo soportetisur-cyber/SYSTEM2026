@@ -210,10 +210,37 @@
                         <i class="fa-solid fa-gauge w-5 text-center shrink-0"></i>
                         <span class="sidebar-text whitespace-nowrap">Control Vehicular</span>
                     </a>
-                    <a href="{% url 'vehiculos:gestion_flota' %}" class="sidebar-link {% if request.resolver_match.app_name == 'vehiculos' and request.resolver_match.url_name != 'dashboard' %}sidebar-link-active{% endif %}">
-                        <i class="fa-solid fa-truck-pickup w-5 text-center shrink-0"></i>
-                        <span class="sidebar-text whitespace-nowrap">Vehículos</span>
-                    </a>
+
+                    <!-- Vehículos (con submenu) -->
+                    <div class="sidebar-submenu-group">
+                        <div class="sidebar-link {% if request.resolver_match.app_name == 'vehiculos' and request.resolver_match.url_name != 'dashboard' %}sidebar-link-active{% endif %}">
+                            <i class="fa-solid fa-truck-pickup w-5 text-center shrink-0"></i>
+                            <span class="sidebar-text whitespace-nowrap">Vehículos</span>
+                        </div>
+                        <div class="sidebar-submenu pl-9 space-y-1 mt-1">
+                            <a href="{% url 'vehiculos:gestion_flota' %}"
+                               class="block p-2 text-xs rounded text-slate-400 hover:text-white hover:bg-slate-800/40 transition">
+                                <i class="fa-solid fa-car w-4 text-center mr-1"></i> Gestión de Flota
+                            </a>
+                            <a href="{% url 'vehiculos:mis_solicitudes' %}"
+                               class="block p-2 text-xs rounded text-slate-400 hover:text-white hover:bg-slate-800/40 transition">
+                                <i class="fa-solid fa-clipboard-list w-4 text-center mr-1"></i> Solicitudes
+                            </a>
+                            <a href="{% url 'vehiculos:lista_incidencias' %}"
+                               class="block p-2 text-xs rounded text-slate-400 hover:text-white hover:bg-slate-800/40 transition">
+                                <i class="fa-solid fa-triangle-exclamation w-4 text-center mr-1"></i> Incidencias
+                            </a>
+                            <a href="{% url 'vehiculos:calendario' %}"
+                               class="block p-2 text-xs rounded text-slate-400 hover:text-white hover:bg-slate-800/40 transition">
+                                <i class="fa-solid fa-calendar-days w-4 text-center mr-1"></i> Calendario
+                            </a>
+                            <a href="{% url 'vehiculos:lista_documentos' %}"
+                               class="block p-2 text-xs rounded text-slate-400 hover:text-white hover:bg-slate-800/40 transition">
+                                <i class="fa-solid fa-file-lines w-4 text-center mr-1"></i> Documentos
+                            </a>
+                        </div>
+                    </div>
+
                     <a href="{% url 'usuarios:lista_usuarios' %}" class="sidebar-link {% if request.resolver_match.app_name == 'usuarios' %}sidebar-link-active{% endif %}">
                         <i class="fa-solid fa-users w-5 text-center shrink-0"></i>
                         <span class="sidebar-text whitespace-nowrap">Usuarios</span>

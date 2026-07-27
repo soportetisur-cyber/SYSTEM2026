@@ -352,3 +352,91 @@ class Comision(models.Model):
             self.notificado_tesoreria = True
             self.fecha_notificacion_tesoreria = timezone.now()
             self.save(update_fields=["notificado_tesoreria", "fecha_notificacion_tesoreria"])
+
+    def gestionar_reserva_vehiculo(self):
+        """
+        Si la comision tiene un vehiculo asignado, crea automaticamente
+        la solicitud de reserva en el modulo de Control Vehicular.
+        """
+        if not self.vehiculo:
+            return
+
+        from vehiculos.models import SolicitudVehiculo
+
+        SolicitudVehiculo.objects.get_or_create(
+            solicitante=self.creado_por,
+            vehiculo_asignado=self.vehiculo,
+            fecha_uso=self.fecha_inicio,
+            defaults={
+                "motivo": f"Comisión {self.pk}: {self.motivo_servicio[:200]}",
+                "destino": self.unidad_medica.nombre,
+                "estado": SolicitudVehiculo.EstadoSolicitud.APROBADA,
+            }
+        )
+
+    def calcular_viaticos_comida_reales(self):
+        """
+        Calcula viaticos basados en la bitacora real de vehiculos.
+        Reglas:
+        - Desayuno ($150): Salida <= 07:59
+        - Comida ($150): Salida <= 14:59 Y Regreso > 14:59
+        - Cena ($150): Regreso > 19:59
+        """
+        if not self.vehiculo:
+            return Decimal("0.00")
+
+        from vehiculos.models import RegistroViaje
+        
+        # Buscamos los registros de esta comision para este vehiculo
+        # NOTA: Se asume que el RegistroViaje tiene una fecha que coincide con la comision
+        registros = RegistroViaje.objects.filter(
+            vehiculo=self.vehiculo,
+            fecha_hora__date__range=[self.fecha_inicio, self.fecha_fin]
+        ).order_by('fecha_hora')
+
+        total_viaticos = Decimal("0.00")
+        monto_comida = Decimal("150.00")
+
+        # Agrupamos por dia para aplicar la regla "por dia, no acumulable"
+        dias_registrados = set(r.fecha_hora.date() for r in registros)
+
+        for dia in dias_registrados:
+            regs_dia = [r for r in registros if r.fecha_hora.date() == dia]
+            
+            # Buscamos la primera salida y el ultimo regreso del dia
+            salida = next((r for r in regs_dia if r.tipo == RegistroViaje.TipoRegistro.SALIDA), None)
+            regreso = next((r for r in reversed(regs_dia) if r.tipo == RegistroViaje.TipoRegistro.ENTRADA), None)
+
+            if salida:
+                hora_salida = salida.fecha_hora.time()
+                # Desayuno: salida <= 07:59
+                if hora_salida.hour < 8:
+                    total_viaticos += monto_comida
+                
+                if regreso:
+                    hora_regreso = regreso.fecha_hora.time()
+                    # Comida: salida <= 14:59 y regreso > 14:59
+                    if hora_salida.hour < 15 and (hora_regreso.hour > 14 or (hora_regreso.hour == 14 and hora_regreso.minute > 59)):
+                        total_viaticos += monto_comida
+                    
+                    # Cena: regreso > 19:59
+                    if hora_regreso.hour >= 20:
+                        total_viaticos += monto_comida
+        
+        return total_viaticos
+
+    def save(self, *args, **kwargs):
+        is_new = self.pk is None
+        old_estatus = None
+        if not is_new:
+            try:
+                old_estatus = Comision.objects.get(pk=self.pk).estatus
+            except Comision.DoesNotExist:
+                old_estatus = None
+
+        super().save(*args, **kwargs)
+
+        # Acciones al autorizar
+        if self.estatus == self.Estatus.AUTORIZADA and old_estatus != self.Estatus.AUTORIZADA:
+            self.notificar_tesoreria_si_aplica()
+            self.gestionar_reserva_vehiculo()

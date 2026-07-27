@@ -41,10 +41,17 @@ def dashboard_comisiones_view(request):
         .order_by("-creado_en")
     )
 
+    # Calculamos viaticos reales para las comisiones autorizadas que tengan vehiculo
+    for c in comisiones:
+        if c.estatus == Comision.Estatus.AUTORIZADA and c.vehiculo:
+            c.viaticos_calculados = c.calcular_viaticos_comida_reales()
+        else:
+            c.viaticos_calculados = None
+
     return render(request, "solicitudes/dashboard_comisiones.html", {
         "comisiones": comisiones,
         "ingenieros": User.objects.filter(is_active=True).order_by("first_name", "username"),
-        "vehiculos": Vehiculo.objects.exclude(estado=Vehiculo.EstadoVehiculo.BAJA).order_by("placa"),
+        "vehiculos": Vehiculo.objects.filter(estado=Vehiculo.EstadoVehiculo.DISPONIBLE).order_by("placa"),
         "unidades_medicas": UnidadMedica.objects.filter(activa=True).order_by("nombre"),
         "transportes": Comision.Transporte.choices,
     })

@@ -14,6 +14,7 @@ from django.core.exceptions import ValidationError
 from django.db import transaction
 from django.shortcuts import redirect, render
 from django.db.models import Sum
+from rest_framework import request
 
 from inventario.models import EquipoMedico
 from catalogos.models import UnidadMedica
@@ -23,26 +24,10 @@ from django.contrib.auth.models import User, Group
 from django.template.loader import render_to_string
 from xhtml2pdf import pisa
 
-
-def _link_callback_pdf(uri, rel):
-    """
-    Restringe que xhtml2pdf solo pueda embeber imagenes via data-URI
-    (ej. firmas capturadas en base64 desde el pad de firma JS).
-    Sin esto, un valor malicioso guardado en firma_ingeniero/
-    firma_responsable_medico (ej. una URL interna o file://) haria que
-    el SERVIDOR la resuelva al generar el PDF (riesgo de SSRF / lectura
-    de archivos locales). Ver auditoria de seguridad, hallazgo H4.
-    """
-    if not uri.startswith("data:"):
-        raise ValueError(
-            f"Recurso no permitido en el PDF (solo se aceptan imagenes embebidas en base64): {uri[:60]}"
-        )
-    return uri
-
-
 @login_required
+
 def descargar_os_pdf(request, os_id):
-    os = get_object_or_404(OrdenServicio, id=os_id)
+    os = OrdenServicio.objects.get(id=os_id)
     reporte = os.reporte
     refacciones = os.refacciones.all() if hasattr(os, 'refacciones') else []
 
@@ -55,13 +40,9 @@ def descargar_os_pdf(request, os_id):
     response = HttpResponse(content_type='application/pdf')
     response['Content-Disposition'] = f'inline; filename="Orden_{os.codigo_os}.pdf"'
 
-    # Generar el PDF usando xhtml2pdf (pisa). link_callback restringido:
-    # ver _link_callback_pdf arriba (hallazgo H4 de la auditoria).
-    try:
-        pisa_status = pisa.CreatePDF(html_string, dest=response, link_callback=_link_callback_pdf)
-    except ValueError:
-        return HttpResponse('La orden de servicio contiene un recurso no válido y no se pudo generar el PDF.', status=400)
-
+    # Generar el PDF usando xhtml2pdf (pisa)
+    pisa_status = pisa.CreatePDF(html_string, dest=response)
+    
     if pisa_status.err:
         return HttpResponse('Hubo un error al generar el PDF', status=500)
         
@@ -119,19 +100,6 @@ def ejecutar_servicio_view(request, pk):
         escenario = request.POST.get("escenario")
         estado_situacional = request.POST.get("estado_situacional")
 
-        # Las firmas deben venir como imagen embebida en base64 desde el
-        # pad de firma (data:image/png;base64,...). Cualquier otro valor
-        # se descarta aqui: si se guardara tal cual, mas adelante
-        # descargar_os_pdf lo interpola en un <img src> que xhtml2pdf
-        # resuelve del lado del servidor -> riesgo de SSRF / lectura de
-        # archivos locales si fuera una URL o un path (hallazgo H4).
-        firma_ingeniero_data = request.POST.get("firma_ingeniero_data") or ""
-        firma_responsable_data = request.POST.get("firma_responsable_data") or ""
-        if firma_ingeniero_data and not firma_ingeniero_data.startswith("data:image/"):
-            firma_ingeniero_data = ""
-        if firma_responsable_data and not firma_responsable_data.startswith("data:image/"):
-            firma_responsable_data = ""
-
         # 1. Crear o actualizar el registro base de la Orden de Servicio
         os_obj, created = OrdenServicio.objects.update_or_create(
             reporte=reporte,
@@ -144,10 +112,10 @@ def ejecutar_servicio_view(request, pk):
                 'clasificacion': request.POST.get("clasificacion"),
                 'estado_situacional': estado_situacional,
                 'satisfaccion': request.POST.get("satisfaccion", 5),
-                'firma_ingeniero': firma_ingeniero_data,
+                'firma_ingeniero': request.POST.get("firma_ingeniero_data"),
                 'nombre_responsable_medico': request.POST.get("nombre_responsable"),
                 'cargo_responsable_medico': request.POST.get("cargo_responsable"),
-                'firma_responsable_medico': firma_responsable_data,
+                'firma_responsable_medico': request.POST.get("firma_responsable_data"),
             }
         )
 

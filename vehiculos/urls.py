@@ -32,4 +32,12 @@ urlpatterns = [
     path("incidencias/reportar/", views.reportar_incidencia_view, name="reportar_incidencia"),
     path("incidencias/", views.lista_incidencias_view, name="lista_incidencias"),
     path("incidencias/<int:pk>/resolver/", views.resolver_incidencia_view, name="resolver_incidencia"),
+
+    # --- Calendario (restaurado: se habia perdido en una reescritura anterior) ---
+    path("calendario/", views.calendario_view, name="calendario"),
+
+    # --- Documentos (restaurado: se habia perdido en una reescritura anterior) ---
+    path("documentos/", views.lista_documentos_view, name="lista_documentos"),
+    path("documentos/subir/", views.subir_documento_view, name="subir_documento"),
+    path("documentos/<int:pk>/eliminar/", views.eliminar_documento_view, name="eliminar_documento"),
 ]

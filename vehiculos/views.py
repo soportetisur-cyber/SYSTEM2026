@@ -1,12 +1,16 @@
 """
 Vistas del modulo de Vehiculos.
 
-Implementado hasta ahora:
+Implementado:
     - Gestion de Flota (CRUD vehiculos + fotos)
-    - Registros de entrada/salida (portado de registros.py de Flask)
-
-Pendiente: Solicitudes, Incidencias, Calendario/Documentos.
+    - Registros de entrada/salida
+    - Solicitudes / Incidencias
+    - Calendario (agenda construida a partir de RegistroViaje/SolicitudVehiculo)
+    - Documentos (DocumentoVehiculo: tarjeta de circulacion, seguro, etc.)
 """
+
+import calendar as calendar_module
+from datetime import date, timedelta
 
 from django.contrib import messages
 from django.contrib.auth.decorators import login_required
@@ -15,7 +19,10 @@ from django.core.paginator import Paginator
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 
-from .models import Vehiculo, FotoVehiculo, RegistroViaje, FotoRegistroViaje, SolicitudVehiculo, Incidencia
+from .models import (
+    Vehiculo, FotoVehiculo, RegistroViaje, FotoRegistroViaje, SolicitudVehiculo,
+    Incidencia, DocumentoVehiculo,
+)
 
 
 CAMPOS_FOTOS = [
@@ -664,3 +671,197 @@ def dashboard_flota_view(request):
         "hoy": hoy,
         "hoy_formateado": hoy_formateado,
     })
+
+
+# ======================================================================
+# CALENDARIO (agenda construida a partir de RegistroViaje / SolicitudVehiculo)
+# Restaurado: estas vistas se habian perdido en una reescritura anterior
+# del archivo (los templates seguian ahi, pero las vistas y las rutas no).
+# ======================================================================
+
+@login_required
+def calendario_view(request):
+    """
+    Vista de calendario mensual. No usa un modelo propio: junta en un
+    mismo mes las reservas aprobadas (SolicitudVehiculo) y los registros
+    de entrada/salida (RegistroViaje) ya existentes, agrupados por dia.
+    """
+    hoy = timezone.localdate()
+
+    try:
+        anio = int(request.GET.get("anio", hoy.year))
+        mes = int(request.GET.get("mes", hoy.month))
+        date(anio, mes, 1)  # valida que el par anio/mes sea real
+    except (TypeError, ValueError):
+        anio, mes = hoy.year, hoy.month
+
+    # Semanas del mes, cada una con 7 fechas (incluye dias de meses
+    # vecinos para completar la primera/ultima semana). Empieza en domingo.
+    cal = calendar_module.Calendar(firstweekday=6)
+    semanas = cal.monthdatescalendar(anio, mes)
+
+    reservas_por_dia = {}
+    for reserva in (
+        SolicitudVehiculo.objects
+        .filter(estado=SolicitudVehiculo.EstadoSolicitud.APROBADA, fecha_uso__year=anio, fecha_uso__month=mes)
+        .select_related("solicitante", "vehiculo_asignado", "vehiculo_solicitado")
+    ):
+        reservas_por_dia.setdefault(reserva.fecha_uso, []).append(reserva)
+
+    registros_por_dia = {}
+    for registro in (
+        RegistroViaje.objects
+        .filter(fecha_hora__year=anio, fecha_hora__month=mes)
+        .select_related("vehiculo", "conductor")
+    ):
+        dia = timezone.localtime(registro.fecha_hora).date()
+        registros_por_dia.setdefault(dia, []).append(registro)
+
+    dias_calendario = []
+    for semana in semanas:
+        fila = []
+        for dia in semana:
+            fila.append({
+                "fecha": dia,
+                "es_mes_actual": dia.month == mes,
+                "es_hoy": dia == hoy,
+                "reservas": reservas_por_dia.get(dia, []),
+                "registros": registros_por_dia.get(dia, []),
+            })
+        dias_calendario.append(fila)
+
+    # Dia seleccionado (para el detalle debajo del calendario).
+    dia_seleccionado = None
+    dia_param = request.GET.get("dia")
+    if dia_param:
+        try:
+            dia_seleccionado = date.fromisoformat(dia_param)
+        except ValueError:
+            dia_seleccionado = None
+
+    detalle_reservas = reservas_por_dia.get(dia_seleccionado, []) if dia_seleccionado else []
+    detalle_registros = registros_por_dia.get(dia_seleccionado, []) if dia_seleccionado else []
+
+    # Mes anterior / siguiente (con manejo de cambio de anio).
+    primer_dia_mes = date(anio, mes, 1)
+    mes_anterior = primer_dia_mes - timedelta(days=1)
+    mes_siguiente = (primer_dia_mes + timedelta(days=32)).replace(day=1)
+
+    return render(request, "vehiculos/calendario.html", {
+        "dias_calendario": dias_calendario,
+        "dias_semana": ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"],
+        "anio": anio,
+        "mes": mes,
+        "nombre_mes": calendar_module.month_name[mes].capitalize(),
+        "mes_anterior": mes_anterior,
+        "mes_siguiente": mes_siguiente,
+        "dia_seleccionado": dia_seleccionado,
+        "detalle_reservas": detalle_reservas,
+        "detalle_registros": detalle_registros,
+    })
+
+
+# ======================================================================
+# DOCUMENTOS (DocumentoVehiculo: tarjeta de circulacion, seguro, etc.)
+# ======================================================================
+
+def _estado_vencimiento(fecha_vencimiento, hoy):
+    """Clasifica un documento segun su fecha de vencimiento (o falta de ella)."""
+    if not fecha_vencimiento:
+        return "sin_vencimiento"
+    if fecha_vencimiento < hoy:
+        return "vencido"
+    if fecha_vencimiento <= hoy + timedelta(days=30):
+        return "por_vencer"
+    return "vigente"
+
+
+@login_required
+def lista_documentos_view(request):
+    """
+    Listado de documentos de toda la flota, con filtro por vehiculo y
+    por estado de vencimiento (?vehiculo=<id>&estado=vencido|por_vencer|vigente|sin_vencimiento).
+    """
+    hoy = timezone.localdate()
+
+    documentos = DocumentoVehiculo.objects.select_related("vehiculo").order_by("-subido_en")
+
+    filtro_vehiculo = request.GET.get("vehiculo", "")
+    if filtro_vehiculo:
+        documentos = documentos.filter(vehiculo_id=filtro_vehiculo)
+
+    # El estado de vencimiento no vive en la BD (se deriva de hoy), asi
+    # que se calcula en Python y se filtra despues.
+    documentos_con_estado = [
+        (documento, _estado_vencimiento(documento.fecha_vencimiento, hoy))
+        for documento in documentos
+    ]
+
+    filtro_estado = request.GET.get("estado", "")
+    if filtro_estado:
+        documentos_con_estado = [
+            (documento, estado) for documento, estado in documentos_con_estado if estado == filtro_estado
+        ]
+
+    return render(request, "vehiculos/lista_documentos.html", {
+        "documentos_con_estado": documentos_con_estado,
+        "vehiculos": Vehiculo.objects.exclude(estado=Vehiculo.EstadoVehiculo.BAJA).order_by("placa"),
+        "tipos_documento": DocumentoVehiculo.TipoDocumento.choices,
+        "filtro_vehiculo": filtro_vehiculo,
+        "filtro_estado": filtro_estado,
+    })
+
+
+@login_required
+def subir_documento_view(request):
+    """Sube un documento nuevo para un vehiculo (tarjeta, seguro, verificacion, etc.)."""
+    if request.method == "POST":
+        vehiculo_id = request.POST.get("vehiculo")
+        tipo_documento = request.POST.get("tipo_documento")
+        archivo = request.FILES.get("archivo")
+        fecha_vencimiento = request.POST.get("fecha_vencimiento") or None
+
+        vehiculo = get_object_or_404(Vehiculo, pk=vehiculo_id)
+
+        if not archivo:
+            messages.error(request, "Debes adjuntar un archivo.")
+            return redirect("vehiculos:subir_documento")
+
+        if tipo_documento not in DocumentoVehiculo.TipoDocumento.values:
+            messages.error(request, "Selecciona un tipo de documento válido.")
+            return redirect("vehiculos:subir_documento")
+
+        DocumentoVehiculo.objects.create(
+            vehiculo=vehiculo,
+            tipo_documento=tipo_documento,
+            archivo=archivo,
+            fecha_vencimiento=fecha_vencimiento,
+        )
+        messages.success(request, f"Documento subido para {vehiculo.placa}.")
+        return redirect("vehiculos:lista_documentos")
+
+    vehiculos = Vehiculo.objects.exclude(estado=Vehiculo.EstadoVehiculo.BAJA).order_by("placa")
+    return render(request, "vehiculos/subir_documento.html", {
+        "vehiculos": vehiculos,
+        "tipos_documento": DocumentoVehiculo.TipoDocumento.choices,
+    })
+
+
+@login_required
+def eliminar_documento_view(request, pk):
+    """Borra un documento y su archivo asociado. Solo staff/supervisor."""
+    if request.method != "POST":
+        return redirect("vehiculos:lista_documentos")
+
+    if not _es_admin_o_supervisor(request.user):
+        messages.error(request, "No tienes permiso para eliminar documentos.")
+        return redirect("vehiculos:lista_documentos")
+
+    documento = get_object_or_404(DocumentoVehiculo, pk=pk)
+    placa = documento.vehiculo.placa
+    if documento.archivo:
+        documento.archivo.delete(save=False)
+    documento.delete()
+
+    messages.success(request, f"Documento de {placa} eliminado.")
+    return redirect("vehiculos:lista_documentos")

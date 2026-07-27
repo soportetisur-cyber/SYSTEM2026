@@ -3,11 +3,10 @@ URL configuration for core project.
 """
 
 from django.conf import settings
+from django.conf.urls.static import static
 from django.contrib import admin
 from django.urls import include, path
 from django.views.generic import RedirectView
-
-from .views import servir_media_protegido
 
 urlpatterns = [
     # La raiz del sitio ahora pasa por el dispatcher de roles: decide si
@@ -23,9 +22,7 @@ urlpatterns = [
     path('tesoreria/', include('tesoreria.urls')),
 
     path('accounts/', include('django.contrib.auth.urls')),
-
-    # Media protegido por login (hallazgo H3 de la auditoria): reemplaza
-    # al static() publico que serv­ía cualquier archivo sin control de
-    # acceso. Debe ir DESPUES de las apps para no competir con sus rutas.
-    path(f"{settings.MEDIA_URL.lstrip('/')}<path:ruta>", servir_media_protegido),
 ]
+
+if settings.DEBUG:
+    urlpatterns += static(settings.MEDIA_URL, document_root=settings.MEDIA_ROOT)

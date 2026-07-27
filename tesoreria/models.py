@@ -19,6 +19,7 @@ class SolicitudViaticos(models.Model):
     class Estatus(models.TextChoices):
         PENDIENTE = "PENDIENTE", "Pendiente de revisión"
         APROBADO = "APROBADO", "Aprobado"
+        PROGRAMADO = "PROGRAMADO", "Programado para pago"
         PAGADO = "PAGADO", "Pagado"
         RECHAZADO = "RECHAZADO", "Rechazado"
 
@@ -38,6 +39,13 @@ class SolicitudViaticos(models.Model):
     monto_solicitado = models.DecimalField(max_digits=10, decimal_places=2, default=0, verbose_name="Monto solicitado")
     monto_aprobado = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True, verbose_name="Monto aprobado")
 
+    # Datos de Reservación de Hotel (Módulo de Hospedaje)
+    hotel_nombre = models.CharField(max_length=200, blank=True, verbose_name="Nombre del Hotel")
+    folio_reservacion = models.CharField(max_length=100, blank=True, verbose_name="Folio de Reservación")
+    fecha_checkin = models.DateField(null=True, blank=True, verbose_name="Fecha Check-in")
+    fecha_checkout = models.DateField(null=True, blank=True, verbose_name="Fecha Check-out")
+    detalles_hospedaje = models.TextField(blank=True, verbose_name="Detalles adicionales de hospedaje")
+
     estatus = models.CharField(max_length=20, choices=Estatus.choices, default=Estatus.PENDIENTE)
     revisado_por = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
@@ -45,6 +53,20 @@ class SolicitudViaticos(models.Model):
     )
     fecha_revision = models.DateTimeField(null=True, blank=True)
     comentario = models.TextField(blank=True, verbose_name="Comentario / motivo de rechazo")
+
+    # --- Programacion y comprobante de pago ---
+    # Flujo: PENDIENTE -> APROBADO -> PROGRAMADO (Tesoreria eligio fecha
+    # de pago) -> PAGADO (ya se subio el comprobante).
+    fecha_pago_programada = models.DateField(null=True, blank=True, verbose_name="Fecha programada de pago")
+    comprobante_pago = models.FileField(
+        upload_to="tesoreria/comprobantes/%Y/%m/", null=True, blank=True,
+        verbose_name="Comprobante de pago",
+    )
+    programado_por = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, blank=True,
+        related_name="viaticos_programados", verbose_name="Programado por",
+    )
+    fecha_pago_real = models.DateTimeField(null=True, blank=True, verbose_name="Fecha en que se marco como pagado")
 
     creado_en = models.DateTimeField(auto_now_add=True)
 
